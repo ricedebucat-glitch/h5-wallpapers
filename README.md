@@ -30,6 +30,7 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | 目录 | 作品 | 规格 | 体积 |
 |---|---|---|---|
 | `argon-gemini/` | PROJECT ARGON // GEMINI — 构成主义无限循环 | 2560×1440 / 60 fps / 无限循环 | 6.8 MB |
+| `gemini-neon/` | GEMINI NEON · 200 BPM 构成主义动态壁纸（真空管蓝图 + 霓虹流光） | 1920×1080 / 60 fps / 19.2 s 无缝循环 | 6.5 MB |
 
 每个目录里只有一份 `index.html`，另附该作品的 `README.md` 说明画面构成与素材来源。
 
