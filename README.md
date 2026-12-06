@@ -33,6 +33,7 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | `gemini-neon/` | GEMINI NEON · 200 BPM 构成主义动态壁纸（真空管蓝图 + 霓虹流光） | 1920×1080 / 60 fps / 19.2 s 无缝循环 | 6.5 MB |
 | `pisces-deepseek/` | 双鱼座 · DeepSeek V4 动态壁纸 | 单文件 / 纯代码 Canvas | 4.1 MB |
 | `carbon-c06/` | PROJECT CARBON · C06 同素异形体双态 | 单文件 / 纯代码 Canvas | 6.9 MB |
+| `hydrogen-h01/` | PROJECT HYDROGEN H01 · 同位素双态 | 单文件 / 纯代码 Canvas | 3.8 MB |
 
 每个目录里只有一份 `index.html`，另附该作品的 `README.md` 说明画面构成与素材来源。
 
