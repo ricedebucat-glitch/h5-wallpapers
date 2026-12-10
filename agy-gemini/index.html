@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY-α Orbital Mirror Terrace — 4K 60fps Floating 3D</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060912;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    video {
+      display: none;
+    }
+
+    /* Top-right Orbital Telemetry Clock & Date Widget */
+    #clock-widget {
+      position: fixed;
+      top: 4.2vh;
+      right: 3.4vw;
+      text-align: right;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    #clock-widget.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .clock-time {
+      font-family: "Segoe UI Light", "Segoe UI Semilight", "Segoe UI", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(44px, 4.3vw, 86px);
+      line-height: 1.0;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(232, 238, 255, 0.94);
+      text-shadow:
+        0 0 14px rgba(142, 184, 255, 0.42),
+        0 0 36px rgba(224, 232, 255, 0.18),
+        0 2px 10px rgba(4, 8, 18, 0.65);
+    }
+    .clock-colon {
+      display: inline-block;
+      margin: 0 0.02em;
+      transform: translateY(-0.05em);
+      transition: opacity 0.25s ease;
+    }
+    .clock-divider {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin: 10px 0 8px 0;
+    }
+    .clock-line {
+      width: clamp(130px, 11vw, 220px);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 214, 152, 0.0), rgba(255, 214, 152, 0.55) 60%, rgba(255, 214, 152, 0.92));
+      box-shadow: 0 0 8px rgba(255, 214, 152, 0.35);
+    }
+    .clock-pip {
+      width: 5px;
+      height: 5px;
+      background: #FFD698;
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px rgba(255, 214, 152, 0.8);
+    }
+    .clock-date {
+      font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+      font-size: clamp(12px, 0.92vw, 18px);
+      letter-spacing: 0.18em;
+      color: rgba(255, 214, 152, 0.90);
+      text-shadow:
+        0 0 10px rgba(255, 214, 152, 0.32),
+        0 1px 6px rgba(4, 8, 18, 0.75);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <video id="vidBg" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+  <video id="vidHud" src="hud_60fps.webm" autoplay loop muted playsinline preload="auto"></video>
+  <audio id="bgm" src="bgm.ogg" autoplay loop preload="auto"></audio>
+
+  <div id="clock-widget">
+    <div class="clock-time"><span id="clk-hh">00</span><span class="clock-colon" id="clk-sep">:</span><span id="clk-mm">00</span></div>
+    <div class="clock-divider">
+      <div class="clock-line"></div>
+      <div class="clock-pip"></div>
+    </div>
+    <div class="clock-date" id="clk-date">2026.12.10 // THU</div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gl");
+      const vidBg = document.getElementById("vidBg");
+      const vidHud = document.getElementById("vidHud");
+      const bgm = document.getElementById("bgm");
+      const clockWidget = document.getElementById("clock-widget");
+      const clkHH = document.getElementById("clk-hh");
+      const clkMM = document.getElementById("clk-mm");
+      const clkSep = document.getElementById("clk-sep");
+      const clkDate = document.getElementById("clk-date");
+
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+
+      if (!gl) {
+        document.body.innerHTML = "<p style='color:#fff;padding:24px;font-family:sans-serif'>WebGL2 not supported</p>";
+        return;
+      }
+
+      const cfg = {
+        showHud: true,
+        showClock: true,
+        bgmEnable: true,
+        bgmVolume: 0.50,
+        parallax: 0.45,
+        sensitivity: 0.70,
+        smoothing: 0.07,
+        idleBreath: true,
+      };
+
+      function applyAudio() {
+        bgm.volume = Math.max(0.0, Math.min(1.0, cfg.bgmVolume));
+        if (cfg.bgmEnable && cfg.bgmVolume > 0.001) {
+          bgm.muted = false;
+          bgm.play().catch(() => {});
+        } else {
+          bgm.pause();
+        }
+      }
+
+      function applyVisibility() {
+        clockWidget.classList.toggle("hidden", !cfg.showClock);
+        if (cfg.showHud) {
+          vidHud.play().catch(() => {});
+        } else {
+          vidHud.pause();
+        }
+      }
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.show_hud) {
+            cfg.showHud = Boolean(props.show_hud.value);
+            applyVisibility();
+          }
+          if (props.show_clock) {
+            cfg.showClock = Boolean(props.show_clock.value);
+            applyVisibility();
+          }
+          if (props.bgm_enable) {
+            cfg.bgmEnable = Boolean(props.bgm_enable.value);
+            applyAudio();
+          }
+          if (props.bgm_volume) {
+            cfg.bgmVolume = props.bgm_volume.value / 100.0;
+            applyAudio();
+          }
+          if (props.parallax_amount) cfg.parallax = props.parallax_amount.value / 100.0;
+          if (props.mouse_sensitivity) cfg.sensitivity = props.mouse_sensitivity.value / 100.0;
+          if (props.smoothing) cfg.smoothing = props.smoothing.value / 100.0;
+          if (props.idle_breath) cfg.idleBreath = Boolean(props.idle_breath.value);
+        },
+        setPaused(isPaused) {
+          if (isPaused) {
+            bgm.pause();
+            vidBg.pause();
+            vidHud.pause();
+          } else {
+            vidBg.play().catch(() => {});
+            applyVisibility();
+            applyAudio();
+          }
+        },
+      };
+
+      const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      function updateClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const wk = WEEKDAYS[d.getDay()];
+        clkHH.textContent = hh;
+        clkMM.textContent = mm;
+        clkSep.style.opacity = (d.getSeconds() % 2 === 0) ? "0.95" : "0.35";
+        clkDate.textContent = `${yyyy}.${mo}.${dd}  //  ${wk}`;
+      }
+      updateClock();
+      setInterval(updateClock, 500);
+
+      const vsSrc = `#version 300 es
+        precision highp float;
+        const vec2 POS[3] = vec2[3](
+          vec2(-1.0, -1.0),
+          vec2( 3.0, -1.0),
+          vec2(-1.0,  3.0)
+        );
+        out vec2 vUv;
+        void main() {
+          vec2 p = POS[gl_VertexID];
+          vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+          gl_Position = vec4(p, 0.0, 1.0);
+        }
+      `;
+
+      const fsSrc = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uBgVideo;
+        uniform sampler2D uHudVideo;
+        uniform vec2 uOffset;
+        uniform float uParallax;
+        uniform vec2 uCoverScale;
+        uniform float uHudEnabled;
+
+        const vec2 ROI_MIN  = vec2(1740.0 / 3840.0, 300.0 / 2160.0);
+        const vec2 ROI_SIZE = vec2(860.0  / 3840.0, 1280.0 / 2160.0);
+
+        vec3 srgbToLinear(vec3 c) {
+          return pow(max(c, vec3(0.0)), vec3(2.2));
+        }
+
+        vec3 linearToSrgb(vec3 c) {
+          return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+        }
+
+        vec2 rigidTilt(vec2 uv, vec2 tiltRad, vec2 pan, float zoom) {
+          vec2 p = (uv - 0.5) * zoom;
+          float z = 1.0 + p.x * tiltRad.x + p.y * tiltRad.y;
+          vec2 q = p / max(z, 0.65) + pan;
+          return q + 0.5;
+        }
+
+        void main() {
+          vec2 uv = (vUv - 0.5) * uCoverScale + 0.5;
+
+          float bgZoom  = 1.0 / (1.0 + uParallax * 0.042);
+          vec2 bgTilt   = uOffset * (uParallax * 0.022);
+          vec2 bgPan    = -uOffset * (uParallax * 0.012);
+          vec2 bgUv     = clamp(rigidTilt(uv, bgTilt, bgPan, bgZoom), 0.0005, 0.9995);
+
+          vec3 bgLin = srgbToLinear(texture(uBgVideo, bgUv).rgb);
+
+          vec3 outLin = bgLin;
+          if (uHudEnabled > 0.5) {
+            vec2 hudTilt = bgTilt * 1.08;
+            vec2 hudPan  = -uOffset * (uParallax * 0.0145);
+            vec2 hudSceneUv = rigidTilt(uv, hudTilt, hudPan, bgZoom);
+            vec2 hudUv = (hudSceneUv - ROI_MIN) / ROI_SIZE;
+
+            if (hudUv.x > 0.0 && hudUv.x < 1.0 && hudUv.y > 0.0 && hudUv.y < 1.0) {
+              float edgeFade =
+                smoothstep(0.0, 0.025, hudUv.x) * smoothstep(1.0, 0.975, hudUv.x) *
+                smoothstep(0.0, 0.025, hudUv.y) * smoothstep(1.0, 0.975, hudUv.y);
+              vec3 hudSrgb = texture(uHudVideo, hudUv).rgb;
+              hudSrgb = max(hudSrgb - vec3(0.008), vec3(0.0)) / 0.992;
+              vec3 hudLin = srgbToLinear(hudSrgb) * edgeFade;
+              outLin = bgLin + hudLin;
+            }
+          }
+
+          fragColor = vec4(linearToSrgb(outLin), 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const uBgVideoLoc = gl.getUniformLocation(prog, "uBgVideo");
+      const uHudVideoLoc = gl.getUniformLocation(prog, "uHudVideo");
+      const uOffsetLoc = gl.getUniformLocation(prog, "uOffset");
+      const uParallaxLoc = gl.getUniformLocation(prog, "uParallax");
+      const uCoverScaleLoc = gl.getUniformLocation(prog, "uCoverScale");
+      const uHudEnabledLoc = gl.getUniformLocation(prog, "uHudEnabled");
+
+      function createTex(unit, initRgba) {
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(initRgba));
+        return tex;
+      }
+
+      const bgTex = createTex(0, [8, 12, 20, 255]);
+      const hudTex = createTex(1, [0, 0, 0, 255]);
+      gl.uniform1i(uBgVideoLoc, 0);
+      gl.uniform1i(uHudVideoLoc, 1);
+
+      let bgReady = false;
+      let hudReady = false;
+      const posterImg = new Image();
+      posterImg.onload = () => {
+        if (!bgReady) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, bgTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, posterImg);
+        }
+      };
+      posterImg.src = "preview.jpg";
+
+      let targetX = 0.0, targetY = 0.0;
+      let curX = 0.0, curY = 0.0;
+
+      window.addEventListener("mousemove", (e) => {
+        targetX = (e.clientX / Math.max(window.innerWidth, 1)) * 2.0 - 1.0;
+        targetY = (e.clientY / Math.max(window.innerHeight, 1)) * 2.0 - 1.0;
+      }, { passive: true });
+
+      window.addEventListener("mouseleave", () => {
+        targetX = 0.0;
+        targetY = 0.0;
+      }, { passive: true });
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      vidBg.play().catch(() => {});
+      applyVisibility();
+      applyAudio();
+
+      const tStart = performance.now();
+      let lastBgTime = -1;
+      let lastHudTime = -1;
+
+      function frame(now) {
+        resize();
+
+        if (vidBg.readyState >= 2 && vidBg.currentTime !== lastBgTime) {
+          bgReady = true;
+          lastBgTime = vidBg.currentTime;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, bgTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vidBg);
+        }
+
+        if (cfg.showHud && vidHud.readyState >= 2 && vidHud.currentTime !== lastHudTime) {
+          hudReady = true;
+          lastHudTime = vidHud.currentTime;
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, hudTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vidHud);
+        }
+
+        const elapsed = (now - tStart) * 0.001;
+        const bx = cfg.idleBreath ? Math.sin(elapsed * 0.42) * 0.14 : 0.0;
+        const by = cfg.idleBreath ? Math.cos(elapsed * 0.31) * 0.10 : 0.0;
+
+        const tx = Math.max(-1.0, Math.min(1.0, targetX * cfg.sensitivity + bx));
+        const ty = Math.max(-1.0, Math.min(1.0, targetY * cfg.sensitivity + by));
+
+        curX += (tx - curX) * cfg.smoothing;
+        curY += (ty - curY) * cfg.smoothing;
+
+        const srcAspect = (vidBg.videoWidth > 0 && vidBg.videoHeight > 0)
+          ? (vidBg.videoWidth / vidBg.videoHeight)
+          : (16.0 / 9.0);
+        const dstAspect = canvas.width / Math.max(canvas.height, 1);
+        let sx = 1.0, sy = 1.0;
+        if (dstAspect > srcAspect) {
+          sy = srcAspect / dstAspect;
+        } else {
+          sx = dstAspect / srcAspect;
+        }
+
+        gl.uniform2f(uCoverScaleLoc, sx, sy);
+        gl.uniform2f(uOffsetLoc, curX, curY);
+        gl.uniform1f(uParallaxLoc, cfg.parallax);
+        gl.uniform1f(uHudEnabledLoc, (cfg.showHud && hudReady) ? 1.0 : 0.0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
