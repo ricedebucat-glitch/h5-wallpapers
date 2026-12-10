@@ -1,0 +1,103 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Antigravity · Gemini G-01 — Orbital Mirror Terrace | Native 4K 60fps Sub-Pixel CUDA SDF AGY-α Floating Hologram 3D Parallax + Orbital Clock",
+	"file" : "index.html",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"bgm_enable" : 
+			{
+				"index" : 2,
+				"order" : 102,
+				"text" : "背景音乐开关 (Faster Than Light)",
+				"type" : "bool",
+				"value" : true
+			},
+			"bgm_volume" : 
+			{
+				"editable" : true,
+				"index" : 3,
+				"max" : 100,
+				"min" : 0,
+				"order" : 103,
+				"text" : "背景音乐音量 (BGM Volume)",
+				"type" : "slider",
+				"value" : 50
+			},
+			"idle_breath" : 
+			{
+				"index" : 7,
+				"order" : 107,
+				"text" : "镜头微幅呼吸漂移 (Idle Breath)",
+				"type" : "bool",
+				"value" : true
+			},
+			"mouse_sensitivity" : 
+			{
+				"editable" : true,
+				"index" : 5,
+				"max" : 100,
+				"min" : 0,
+				"order" : 105,
+				"text" : "鼠标灵敏度 (Sensitivity)",
+				"type" : "slider",
+				"value" : 70
+			},
+			"parallax_amount" : 
+			{
+				"editable" : true,
+				"index" : 4,
+				"max" : 100,
+				"min" : 0,
+				"order" : 104,
+				"text" : "3D 悬浮视差强度 (Parallax)",
+				"type" : "slider",
+				"value" : 45
+			},
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0 0 0"
+			},
+			"show_clock" : 
+			{
+				"index" : 1,
+				"order" : 101,
+				"text" : "显示右上角时间与日期 (Clock & Date)",
+				"type" : "bool",
+				"value" : true
+			},
+			"show_hud" : 
+			{
+				"index" : 0,
+				"order" : 100,
+				"text" : "显示中央 AGY-α 星盘 (AGY-α HUD)",
+				"type" : "bool",
+				"value" : true
+			},
+			"smoothing" : 
+			{
+				"editable" : true,
+				"index" : 6,
+				"max" : 30,
+				"min" : 2,
+				"order" : 106,
+				"text" : "镜头阻尼顺滑度 (Smoothing)",
+				"type" : "slider",
+				"value" : 7
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Sci-Fi" ],
+	"title" : "AGY-α Orbital Mirror Terrace (4K 60fps Floating 3D)",
+	"type" : "web",
+	"version" : 2,
+	"workshopid" : "3853745960",
+	"workshopurl" : "steam://url/CommunityFilePage/3853745960"
+}
