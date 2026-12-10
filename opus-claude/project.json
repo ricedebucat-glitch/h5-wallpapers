@@ -1,0 +1,293 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "",
+	"file" : "index.html",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"ambient_audio" : 
+			{
+				"index" : 18,
+				"order" : 118,
+				"text" : "Soft Room Wind & Nib Sound / 微风与落笔轻音",
+				"type" : "bool",
+				"value" : false
+			},
+			"bgm_enabled" : 
+			{
+				"index" : 19,
+				"order" : 119,
+				"text" : "Background Music (Opus) / 背景音乐《Opus》",
+				"type" : "bool",
+				"value" : true
+			},
+			"bgm_volume" : 
+			{
+				"index" : 20,
+				"max" : 1,
+				"min" : 0,
+				"order" : 120,
+				"step" : 0.05,
+				"text" : "BGM Volume / 背景音乐音量",
+				"type" : "slider",
+				"value" : 0.45
+			},
+			"blink_enabled" : 
+			{
+				"index" : 17,
+				"order" : 117,
+				"text" : "Natural Eye Blink / 自然轻眨眼",
+				"type" : "bool",
+				"value" : true
+			},
+			"bokeh" : 
+			{
+				"index" : 5,
+				"order" : 105,
+				"text" : "Foreground Bokeh Dust / 前景虚化光斑",
+				"type" : "bool",
+				"value" : true
+			},
+			"clock_24h" : 
+			{
+				"index" : 12,
+				"order" : 112,
+				"text" : "24-Hour Clock / 24小时制时钟",
+				"type" : "bool",
+				"value" : true
+			},
+			"cloud_frequency" : 
+			{
+				"index" : 3,
+				"options" : 
+				[
+					{
+						"label" : "Rare (90-150s / 稀疏)",
+						"value" : "rare"
+					},
+					{
+						"label" : "Normal (60-120s / 适中)",
+						"value" : "normal"
+					},
+					{
+						"label" : "Frequent (30-60s / 频繁)",
+						"value" : "frequent"
+					}
+				],
+				"order" : 103,
+				"text" : "Cloud Frequency / 云影频率",
+				"type" : "combo",
+				"value" : "normal"
+			},
+			"cloud_shadows" : 
+			{
+				"index" : 2,
+				"order" : 102,
+				"text" : "Passing Cloud Shadows / 云影掠过",
+				"type" : "bool",
+				"value" : true
+			},
+			"custom_lines" : 
+			{
+				"index" : 11,
+				"order" : 111,
+				"text" : "Custom Lines (use | to separate / 用 | 分隔自定义句子)",
+				"type" : "textinput",
+				"value" : ""
+			},
+			"dust_density" : 
+			{
+				"index" : 6,
+				"max" : 1,
+				"min" : 0,
+				"order" : 106,
+				"step" : 0.05,
+				"text" : "Fine Dust Density / 光束细尘密度",
+				"type" : "slider",
+				"value" : 0.8
+			},
+			"hud_offset_x" : 
+			{
+				"index" : 14,
+				"max" : 160,
+				"min" : 0,
+				"order" : 114,
+				"step" : 4,
+				"text" : "Left HUD Horizontal Offset / 左侧排版偏移(px)",
+				"type" : "slider",
+				"value" : 0
+			},
+			"ink_bloom_hourly" : 
+			{
+				"index" : 16,
+				"order" : 116,
+				"text" : "Hourly Ink-Drop Bloom / 整点墨滴与三重奏",
+				"type" : "bool",
+				"value" : true
+			},
+			"light_beams" : 
+			{
+				"index" : 4,
+				"max" : 1,
+				"min" : 0,
+				"order" : 104,
+				"step" : 0.05,
+				"text" : "Volumetric Light Beams / 天窗光柱强度",
+				"type" : "slider",
+				"value" : 1
+			},
+			"mouse_parallax" : 
+			{
+				"index" : 7,
+				"order" : 107,
+				"text" : "Mouse Micro-Parallax / 鼠标微视差",
+				"type" : "bool",
+				"value" : true
+			},
+			"parallax_strength" : 
+			{
+				"index" : 8,
+				"max" : 1,
+				"min" : 0,
+				"order" : 108,
+				"step" : 0.05,
+				"text" : "Parallax Strength / 视差幅度",
+				"type" : "slider",
+				"value" : 0.85
+			},
+			"quiet_mode" : 
+			{
+				"index" : 21,
+				"order" : 121,
+				"text" : "Quiet Mode / 静默专注模式",
+				"type" : "bool",
+				"value" : false
+			},
+			"render_quality" : 
+			{
+				"index" : 0,
+				"options" : 
+				[
+					{
+						"label" : "1080p (Balanced / 省资源)",
+						"value" : "1080p"
+					},
+					{
+						"label" : "1440p (2K Crisp / 推荐)",
+						"value" : "1440p"
+					},
+					{
+						"label" : "4K (3840×2160 Ultra / 16K超采样)",
+						"value" : "4k"
+					}
+				],
+				"order" : 100,
+				"text" : "Render Quality / 渲染画质",
+				"type" : "combo",
+				"value" : "1080p"
+			},
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0 0 0"
+			},
+			"show_date" : 
+			{
+				"index" : 13,
+				"order" : 113,
+				"text" : "Show Date (Left Wall) / 左墙显示日期",
+				"type" : "bool",
+				"value" : false
+			},
+			"sys_audio_react" : 
+			{
+				"index" : 15,
+				"order" : 115,
+				"text" : "Floor Staff Audio React / 地面五线谱音频响应",
+				"type" : "bool",
+				"value" : true
+			},
+			"time_of_day" : 
+			{
+				"index" : 1,
+				"options" : 
+				[
+					{
+						"label" : "Auto (Real Clock / 跟随真实时间)",
+						"value" : "auto"
+					},
+					{
+						"label" : "Morning (07:00 晨光)",
+						"value" : "morning"
+					},
+					{
+						"label" : "Noon (12:00 正午白垩)",
+						"value" : "noon"
+					},
+					{
+						"label" : "Golden Hour (17:00 傍晚金光)",
+						"value" : "golden"
+					},
+					{
+						"label" : "Dusk (19:30 黄昏)",
+						"value" : "dusk"
+					},
+					{
+						"label" : "Night (23:00 月光烛火)",
+						"value" : "night"
+					}
+				],
+				"order" : 101,
+				"text" : "Time of Day Light / 昼夜光影",
+				"type" : "combo",
+				"value" : "auto"
+			},
+			"typewriter_enabled" : 
+			{
+				"index" : 9,
+				"order" : 109,
+				"text" : "Left-Wall Typewriter / 左墙打字机",
+				"type" : "bool",
+				"value" : true
+			},
+			"typewriter_lang" : 
+			{
+				"index" : 10,
+				"options" : 
+				[
+					{
+						"label" : "Both (中英交替)",
+						"value" : "both"
+					},
+					{
+						"label" : "中文 Only",
+						"value" : "zh"
+					},
+					{
+						"label" : "English Only",
+						"value" : "en"
+					}
+				],
+				"order" : 110,
+				"text" : "Typewriter Language / 句库语言",
+				"type" : "combo",
+				"value" : "both"
+			}
+		},
+		"supportsaudioprocessing" : true
+	},
+	"preview" : "preview.jpg",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"snapshotformat" : -1,
+	"snapshotoverlay" : "",
+	"tags" : [ "Anime" ],
+	"title" : "OPUS · Scriptorium (落笔之前 )",
+	"type" : "web",
+	"version" : 1,
+	"workshopid" : "3852291268",
+	"workshopurl" : "steam://url/CommunityFilePage/3852291268"
+}
