@@ -34,6 +34,9 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | `pisces-deepseek/` | 双鱼座 · DeepSeek V4 动态壁纸 | 单文件 / 纯代码 Canvas | 4.1 MB |
 | `carbon-c06/` | PROJECT CARBON · C06 同素异形体双态 | 单文件 / 纯代码 Canvas | 6.9 MB |
 | `hydrogen-h01/` | PROJECT HYDROGEN H01 · 同位素双态 | 单文件 / 纯代码 Canvas | 3.8 MB |
+| `agy-gemini/` | PROJECT AGY // GEMINI · 反重力工程师（轨道镜面露台 4K） | 3840×2160 / 60 fps / 悬浮视差 3D | 46 MB |
+
+> `agy-gemini/` 是完整 Wallpaper Engine 项目（含 `project.json`、`preview.jpg`、BGM 与 HUD 层），下载后直接用 WE 的「打开已注册项目」或添加目录即可。
 
 每个目录里只有一份 `index.html`，另附该作品的 `README.md` 说明画面构成与素材来源。
 
