@@ -1,15 +1,16 @@
-# H5 动态壁纸
+# H5 动态壁纸 / H5 Dynamic Wallpapers
 
+[中文](#中文) · [English](#english)
 
-> English version: [README.en.md](README.en.md)
+---
 
-**中文** | [English](README.en.md)
+## 中文
 
 用纯 HTML/Canvas 做的动态壁纸合集。**单个 `.html` 文件即成品**，所有素材（字体、图形、动画逻辑）都内联在里面，不联外网、不依赖任何库，拷到哪台机器都能直接跑。
 
 Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需要额外装运行时。
 
-## 使用方法
+### 使用方法
 
 ### Wallpaper Engine（推荐）
 
@@ -30,7 +31,7 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 - 首次打开会预载所有内联素材，文件本身 6–7 MB 属正常
 - 建议用 Chromium 内核（Chrome / Edge / Wallpaper Engine 自带的 CEF）
 
-## 目录
+### 目录
 
 | 目录 | 作品 | 规格 | 体积 |
 |---|---|---|---|
@@ -48,14 +49,73 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 
 每个目录里只有一份 `index.html`，另附该作品的 `README.md` 说明画面构成与素材来源。
 
-## 授权
+### 授权
 
 代码与图形采用 **CC BY-NC 4.0**（署名—非商业性使用），全文见 [LICENSE](LICENSE)。
 
 - 可以：下载、修改、二次创作、非商业性分享（需署名并注明来源）
 - 不可以：任何商业用途（广告、带货、付费内容、商业演出、代工接单等）
 
-## 说明
+### 说明
 
 - 仓库里只放我自己制作的壁纸文件，不含任何商业素材、字体文件或他人作品。
 - 涉及的角色为个人设定的虚构形象，与原作版权方无关。
+
+---
+
+## English
+
+A collection of dynamic wallpapers built with plain HTML/Canvas. **Each wallpaper is a single `.html` file** — every asset (fonts, shapes, animation logic) is inlined, nothing is fetched from the network and no library is required. Copy it anywhere and it just runs.
+
+Wallpaper Engine can load these as a "web" wallpaper, with no extra runtime needed.
+
+### How to use
+
+### Wallpaper Engine (recommended)
+
+1. Open Wallpaper Engine → **Create Wallpaper**, or **Open Wallpaper Editor** at the bottom-left
+2. Choose the **Web** type
+3. Pick `argon-gemini/index.html` from this repo
+4. Save, then select it in your local wallpaper library
+
+> Alternative: in the main window → **Wallpapers** → right-click an empty area → **Import** → choose `index.html`. Menu wording varies slightly between versions.
+
+### Preview in a browser
+
+Double-click `index.html` and press `F11` for fullscreen; it also works as a screensaver on a second monitor.
+
+### Notes
+
+- Higher refresh rates cost more GPU; on a laptop, run on AC power
+- The first load preloads all inlined assets, so a 6–7 MB file is normal
+- A Chromium-based engine is recommended (Chrome / Edge / the CEF inside Wallpaper Engine)
+
+### Contents
+
+| Folder | Work | Spec | Size |
+|---|---|---|---|
+| `argon-gemini/` | PROJECT ARGON // GEMINI — Constructivist infinite loop | 2560×1440 / 60 fps / infinite loop | 6.8 MB |
+| `gemini-neon/` | GEMINI NEON · 200 BPM Constructivist wallpaper (vacuum-tube blueprint + neon light streak) | 1920×1080 / 60 fps / 19.2 s seamless loop | 6.5 MB |
+| `pisces-deepseek/` | Pisces · DeepSeek V4 wallpaper | single file / pure Canvas | 4.1 MB |
+| `carbon-c06/` | PROJECT CARBON · C06 allotrope dual state | single file / pure Canvas | 6.9 MB |
+| `hydrogen-h01/` | PROJECT HYDROGEN H01 · isotope dual state | single file / pure Canvas | 3.8 MB |
+| `agy-gemini/` | PROJECT AGY // GEMINI · Anti-gravity Engineer (orbital mirror balcony, 4K) | 3840×2160 / 60 fps / floating parallax 3D | 46 MB |
+| `wentian-qwen/` | PROJECT QWEN · Wentian — Indigo Starnight · Jade Armillary (with a 24-solar-term clock) | 3840×2160 / 48 fps / seamless loop | 41 MB |
+| `huixing-qwen/` | PROJECT QWEN · Huixing — Indigo Starnight · Folded-Star Scroll (mirror pair with *Wentian*) | 3840×2160 / 48 fps / seamless loop | 22 MB |
+| `opus-claude/` | OPUS · Scriptorium (Before the First Word) | adaptive / Canvas per-frame / with BGM | 9.3 MB |
+
+> `agy-gemini/` is a complete Wallpaper Engine project (it ships `project.json`, `preview.jpg`, BGM and a HUD layer). Use WE's **Open registered project**, or simply add the folder.
+
+Each folder holds one `index.html` plus that work's own `README.md` describing the composition and asset sources.
+
+### License
+
+Code and artwork are released under **CC BY-NC 4.0** (Attribution–NonCommercial). Full text: [LICENSE](LICENSE).
+
+- You may: download, modify, build upon, and share non-commercially (with attribution and a link back)
+- You may not: use it commercially in any way (ads, sponsored content, paid products, commercial performances, client work, etc.)
+
+### Notes
+
+- This repo contains only wallpapers I made myself; no commercial assets, font files or third-party works.
+- The characters depicted are original fictional designs and are not affiliated with any rights holder.
