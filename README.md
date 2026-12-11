@@ -1,5 +1,8 @@
 # H5 动态壁纸
 
+
+> English version: [README.en.md](README.en.md)
+
 **中文** | [English](README.en.md)
 
 用纯 HTML/Canvas 做的动态壁纸合集。**单个 `.html` 文件即成品**，所有素材（字体、图形、动画逻辑）都内联在里面，不联外网、不依赖任何库，拷到哪台机器都能直接跑。
