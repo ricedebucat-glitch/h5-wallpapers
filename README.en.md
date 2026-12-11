@@ -1,5 +1,8 @@
 [中文](README.md) | **English**
 
+
+> 中文版：[README.md](README.md)
+
 # H5 Dynamic Wallpapers
 
 A collection of dynamic wallpapers built with plain HTML/Canvas. **Each wallpaper is a single `.html` file** — every asset (fonts, shapes, animation logic) is inlined, nothing is fetched from the network and no library is required. Copy it anywhere and it just runs.
