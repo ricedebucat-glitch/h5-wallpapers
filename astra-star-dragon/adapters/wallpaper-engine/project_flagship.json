@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Dual Sovereign of the Stars — offline dual-world edition with the Inheritance of Light transition.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "world_mode": {
+        "index": 0,
+        "options": [
+          { "label": "Automatic day and night", "value": "auto" },
+          { "label": "Day — White Dragon King", "value": "day" },
+          { "label": "Night — Black Dragon King", "value": "night" }
+        ],
+        "order": 100,
+        "text": "World mode",
+        "type": "combo",
+        "value": "auto"
+      },
+      "day_start_hour": {
+        "editable": true,
+        "fraction": false,
+        "index": 1,
+        "max": 23,
+        "min": 0,
+        "order": 101,
+        "text": "Day starts (local hour)",
+        "type": "slider",
+        "value": 7
+      },
+      "night_start_hour": {
+        "editable": true,
+        "fraction": false,
+        "index": 2,
+        "max": 23,
+        "min": 0,
+        "order": 102,
+        "text": "Night starts (local hour)",
+        "type": "slider",
+        "value": 19
+      },
+      "preview_transition": {
+        "index": 3,
+        "order": 103,
+        "text": "Preview one transition (toggle on)",
+        "type": "bool",
+        "value": false
+      },
+      "transition_enabled": {
+        "index": 4,
+        "order": 104,
+        "text": "Cinematic transition",
+        "type": "bool",
+        "value": true
+      },
+      "transition_speed": {
+        "editable": true,
+        "fraction": false,
+        "index": 5,
+        "max": 150,
+        "min": 50,
+        "order": 105,
+        "text": "Transition speed (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "audio_enabled": {
+        "index": 6,
+        "order": 106,
+        "text": "Ambient sound and transition cues",
+        "type": "bool",
+        "value": false
+      },
+      "audio_volume": {
+        "editable": true,
+        "fraction": false,
+        "index": 7,
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "Audio volume (%)",
+        "type": "slider",
+        "value": 18
+      },
+      "audio_shimmer": {
+        "editable": true,
+        "fraction": false,
+        "index": 8,
+        "max": 100,
+        "min": 0,
+        "order": 108,
+        "text": "Subtle audio shimmer (%)",
+        "type": "slider",
+        "value": 0
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "tags": ["Scene", "Nature", "Sci-Fi"],
+  "title": "Dual Sovereign of the Stars — Flagship",
+  "type": "web",
+  "version": 2
+}

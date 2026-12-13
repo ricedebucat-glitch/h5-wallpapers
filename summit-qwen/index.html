@@ -1,0 +1,213 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山顶星野 / QWEN 6400 M</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+video,audio{display:none}
+#message{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center}
+#stage{position:absolute;left:50%;top:50%;width:3840px;height:2160px;transform-origin:50% 50%;pointer-events:none;user-select:none}
+#clock{position:absolute;right:220px;top:88px;white-space:nowrap;transition:opacity .6s ease;display:flex;align-items:center}
+#clockTime{font:300 132px/1 "Segoe UI Light","Segoe UI Variable Display Light","Helvetica Neue",Arial,sans-serif;letter-spacing:6px;color:rgba(240,244,255,.86);text-shadow:0 2px 22px rgba(6,12,28,.55)}
+#clockBar{width:2px;height:88px;margin:0 30px;background:rgba(255,190,122,.62)}
+#clockDate{font:300 38px/1.2 "Microsoft YaHei UI Light","Microsoft YaHei Light","PingFang SC","Noto Sans CJK SC",sans-serif;letter-spacing:8px;color:rgba(222,230,250,.64);text-shadow:0 2px 22px rgba(6,12,28,.55)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="stage"><div id="clock"><div id="clockTime"></div><div id="clockBar"></div><div id="clockDate"><div id="clockDay"></div><div id="clockWeek"></div></div></div></div><div id="message" hidden></div>
+<video id="plate" muted playsinline loop preload="auto"><source src="bg_4k.webm" type="video/webm"></video>
+<audio id="bgm" src="bgm.ogg" preload="auto" loop></audio>
+<script src="driver.js"></script>
+<script>
+"use strict";
+(() => {
+const canvas=document.getElementById("c"),message=document.getElementById("message");
+const stage=document.getElementById("stage"),clock=document.getElementById("clock"),clockTime=document.getElementById("clockTime"),clockDay=document.getElementById("clockDay"),clockWeek=document.getElementById("clockWeek");
+let clockKey="",clockShown=null;
+const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,premultipliedAlpha:false});
+const video=document.getElementById("plate"),audio=document.getElementById("bgm"),D=window.WALLPAPER_DRIVER;
+if(!gl||!D){message.hidden=false;message.textContent=!gl?"This wallpaper requires WebGL 2.":"Wallpaper driver data is missing.";return;}
+const maps=["g_lantern.png","haze.png","sky_ambient.png","star_map.png","mw_mask.png","sky_mask.png","moving_mask.png"];
+let props={bgm_enable:true,bgm_volume:50,light_enable:true,light_intensity:100,star_twinkle:100,meteors:true,clock_enable:true};
+let lastVideoTime=-1,startClock=performance.now(),lastFrame=0,targets=null,targetSize="",floatTargets=!!gl.getExtension("EXT_color_buffer_float");
+const vert=`#version 300 es
+in vec2 aPos;out vec2 vUv;void main(){vUv=aPos*.5+.5;gl_Position=vec4(aPos,0.,1.);}`;
+const common=`precision highp float;precision highp int;
+in vec2 vUv;uniform vec2 uResolution,uCoverScale;uniform float uTime,uEf,uEs,uStrength,uDepth,uFade,uFv,uFlash,uLoopT,uIntensity,uStarScale;
+uniform float uMeteorEnable;uniform int uMeteorCount;uniform vec4 uMeteor[3],uP0[3],uP1[3];
+uniform sampler2D uPlate,uG,uH,uA,uStar,uMw,uSky,uMoving;
+float srgb1(float c){return c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);}
+vec3 srgbToLinear(vec3 c){return vec3(srgb1(c.r),srgb1(c.g),srgb1(c.b));}
+float linear1(float c){return c<=.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-.055;}
+vec3 linearToSrgb(vec3 c){return vec3(linear1(c.r),linear1(c.g),linear1(c.b));}
+float hash21(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float gaussianNoise(vec2 p,float t){float a=hash21(p+floor(t*24.)*17.);float b=hash21(p+vec2(19.19,71.7)+floor(t*24.)*29.);return a+b-1.;}
+void meteorField(vec2 px,float mask,out vec3 emission,out vec3 cores){
+ emission=vec3(0.);cores=vec3(0.);
+ if(uMeteorEnable<.5)return;
+ for(int i=0;i<3;i++){if(i>=uMeteorCount)break;
+ float tm=uMeteor[i].x,dur=uMeteor[i].y,strength=uMeteor[i].z,u=(uTime-tm)/dur;
+ if(u<0.||u>1.+4./dur)continue;
+ float uh=min(u,1.);vec2 p0=uP0[i].xy,p1=uP1[i].xy,v=p1-p0,d=px-(p0+v*uh);
+ float len2=max(dot(v,v),1.),along=dot(px-p0,v)/len2;
+ float perp=abs((px-p0).x*v.y-(px-p0).y*v.x)/sqrt(len2);
+ float env=min(1.,u/.06)*clamp((1.-u)/.22,0.,1.);
+ float headCore=exp(-.5*dot(d,d)/(1.8*1.8))*18.*strength*env;
+ float headHalo=exp(-.5*dot(d,d)/(7.*7.))*1.2*strength*env;
+ float head=headCore+headHalo;
+ float s=clamp((uh-along)/.46,0.,1.);
+ float tail=(exp(-.5*pow(perp/(2.*(1.-.75*s)),2.))+.06*exp(-.5*pow(perp/6.,2.)))*exp(-4.6*s)*step(uh-.46,along)*step(along,uh)*6.5*strength*env;
+ float passed=step(along,uh),age=max((u-along)*dur,0.);
+ float train=(exp(-.5*pow(perp/2.2,2.))+.25*exp(-.5*pow(perp/7.,2.)))*exp(-age/.35)*passed*.10*strength;
+ emission+=(head*vec3(.85,1.,.92)+tail*vec3(1.,.72,.45)+train*vec3(.75,.95,1.))*mask*uIntensity;
+ cores+=headCore*vec3(.85,1.,.92)*mask*uIntensity;
+ }}
+`;
+const emitFrag=`#version 300 es
+${common}
+uniform float uCorePass,uStoreScale;out vec4 fragColor;
+void main(){vec2 uv=(vUv-.5)*uCoverScale+.5;uv.y=1.-uv.y;vec2 px=uv*vec2(3840.,2160.);float mask=texture(uSky,uv).r*(1.-texture(uMoving,uv).r);
+vec3 e,c;meteorField(px,mask,e,c);vec3 value=mix(e,c,uCorePass)*uStoreScale;fragColor=vec4(value,1.);}`;
+const blurFrag=`#version 300 es
+precision highp float;in vec2 vUv;out vec4 fragColor;uniform sampler2D uSource;uniform vec2 uTexel,uDirection;uniform float uSigma,uScale;uniform int uRadius;
+void main(){vec4 sum=vec4(0.);float norm=0.;
+ for(int i=-uRadius;i<=uRadius;i++){float x=float(i);float w=exp(-.5*x*x/(uSigma*uSigma));
+  sum+=texture(uSource,vUv+uDirection*uTexel*x)*w;norm+=w;}
+ fragColor=sum/max(norm,1e-6)*uScale;}`;
+const downFrag=`#version 300 es
+precision highp float;in vec2 vUv;out vec4 fragColor;uniform sampler2D uSource;void main(){fragColor=texture(uSource,vUv);}`;
+const finalFrag=`#version 300 es
+${common}
+uniform sampler2D uEmission,uTier1,uTier2,uTier3,uTier4,uStreak;
+uniform float uBloomOn,uDecodeScale;out vec4 fragColor;
+void main(){
+ vec2 uv=(vUv-.5)*uCoverScale+.5;uv.y=1.-uv.y;vec2 px=uv*vec2(3840.,2160.);
+ vec3 base=srgbToLinear(texture(uPlate,uv).rgb);
+ float G=texture(uG,uv).r;vec3 H=texture(uH,uv).rgb;float A=texture(uA,uv).r,starAmp=texture(uStar,uv).r,mw=texture(uMw,uv).r;
+ float intensity=uIntensity;
+ vec3 modv=vec3(1.+(uFv-1.)*uFade*G*intensity);
+ modv*=1.+.85*H*(uFv-1.)*uFade*intensity;
+ float breath=uFade*(.030*(2.*uEs-1.)*uDepth+.030*uFlash);
+ modv*=1.+breath*A*vec3(.95,.98,1.05)*intensity;
+ ivec2 cell=ivec2(floor(px/6.));uint sh1=(uint(cell.x)*73856093u+uint(cell.y)*19349663u+83492791u)&0x7fffffffu;
+ uint sh2=(sh1*2654435761u)&0x7fffffffu,sh3=(sh2*2654435761u)&0x7fffffffu,sh4=(sh3*2654435761u)&0x7fffffffu;
+ float sr1=float(sh1%1000003u)/1000003.,sr2=float(sh2%1000003u)/1000003.,sr3=float(sh3%1000003u)/1000003.,sr4=float(sh4%1000003u)/1000003.;
+ float sf0=1./(1.3+5.7*sr2),sfw=.11+.19*sr4,sph=6.2831853*sf0*uTime+(.55*sf0/sfw)*sin(6.2831853*sfw*uTime+6.2831853*sr3)+6.2831853*sr1;
+ float sbreath=.5-.5*cos(sph);
+ float maxc=max(base.r,max(base.g,base.b)),k=clamp((maxc-.75)/.25,0.,1.),hl=1.-k*k*(3.-2.*k);
+ modv=1.+(modv-1.)*hl;
+ modv*=1.+.6*(.6+.8*uEf)*(2.*sbreath-1.)*pow(starAmp,.3)*uStarScale;
+ modv*=1.+.035*(2.*uEs-1.)*mw*intensity;
+ float fd=length(px-vec2(1065.,1700.));modv+=(uFv-1.)*uFade*.6*exp(-.5*fd*fd/(55.*55.))*intensity;
+ vec3 meteor=texture(uEmission,vUv).rgb*uDecodeScale*uBloomOn;
+ vec3 glare=texture(uTier1,vUv).rgb+texture(uTier2,vUv).rgb+texture(uTier3,vUv).rgb+texture(uTier4,vUv).rgb+texture(uStreak,vUv).rgb;
+ float r=texture(uTier1,vec2(vUv.x+.6/3840.,vUv.y)).r+texture(uTier2,vec2(vUv.x+.6/3840.,vUv.y)).r+texture(uTier3,vec2(vUv.x+.6/3840.,vUv.y)).r+texture(uTier4,vec2(vUv.x+.6/3840.,vUv.y)).r+texture(uStreak,vec2(vUv.x+.6/3840.,vUv.y)).r;
+ float b=texture(uTier1,vec2(vUv.x-.6/3840.,vUv.y)).b+texture(uTier2,vec2(vUv.x-.6/3840.,vUv.y)).b+texture(uTier3,vec2(vUv.x-.6/3840.,vUv.y)).b+texture(uTier4,vec2(vUv.x-.6/3840.,vUv.y)).b+texture(uStreak,vec2(vUv.x-.6/3840.,vUv.y)).b;
+ glare=vec3(r,glare.g,b)*uBloomOn;
+ vec3 outc=base*modv+meteor+glare;float opticalMax=max(glare.r,max(glare.g,glare.b)),maxOut=max(outc.r,max(outc.g,outc.b));
+ if(uBloomOn>.5&&opticalMax>.002&&maxOut>.82){float over=max(maxOut-.82,0.);vec3 shoulder=outc/(1.+.12*over);float energy=max(maxOut,1e-6),blend=clamp((energy-1.)/8.,0.,.45)*step(.82,maxOut);shoulder=mix(shoulder,vec3(1.,.93,.80)*energy,blend);outc=shoulder;}
+ vec3 w=clamp((meteor+glare)*2.5,0.,1.);
+ vec3 nz=vec3(gaussianNoise(px,uTime),gaussianNoise(px+vec2(37.1,11.3),uTime),gaussianNoise(px+vec2(91.7,53.9),uTime));
+ outc+=nz*.0035*w;
+ float dither=(hash21(gl_FragCoord.xy+uTime)-hash21(gl_FragCoord.yx+uTime+3.))*(.5/255.);
+ fragColor=vec4(clamp(linearToSrgb(clamp(outc,0.,1.))+dither,0.,1.),1.);
+}`;
+function makeProgram(fs){const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vert));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
+const programs={emit:makeProgram(emitFrag),blur:makeProgram(blurFrag),down:makeProgram(downFrag),final:makeProgram(finalFrag)};
+const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+function tex(unit,name){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
+const plateTex=tex(0);function loadImage(t,unit,url){const im=new Image();im.onload=()=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);};im.src=url;}
+loadImage(plateTex,0,"preview.jpg");
+const mapTex=maps.map((name,i)=>{const t=tex(i+1);loadImage(t,i+1,"wallpaper_assets/"+name);return t;});
+function target(w,h,format){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,format, w,h,0,gl.RGBA,format===gl.RGBA16F?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h};}
+function buildTargets(){
+  const w=canvas.width,h=canvas.height,fmt=floatTargets?gl.RGBA16F:gl.RGBA8;
+  const mk=(s)=>target(Math.max(1,Math.ceil(w/s)),Math.max(1,Math.ceil(h/s)),fmt);
+  targets={
+    emit:mk(1), cores:mk(1),
+    downs:[mk(2),mk(4),mk(8)],
+    tierOut:[mk(1),mk(2),mk(4),mk(8)],
+    tierTmp:[mk(1),mk(2),mk(4),mk(8)],
+    coresHalf:mk(2), streak:mk(2), streakTmp:mk(2)
+  };
+  targetSize=w+"x"+h;
+}
+function resize(){const k=Math.max(innerWidth/3840,innerHeight/2160),visX=Math.max(0,(3840-innerWidth/k)/2),visT=Math.max(0,(2160-innerHeight/k)/2);stage.style.transform="translate(-50%,-50%) scale("+k+")";clock.style.right=Math.max(220,visX+140)+"px";clock.style.top=Math.max(88,visT+40)+"px";const d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);targets=null;}}
+function tickClock(){const d=new Date(),key=d.getHours()+":"+d.getMinutes();if(key!==clockKey){clockKey=key;clockTime.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");clockDay.textContent=(d.getMonth()+1)+"月"+d.getDate()+"日";clockWeek.textContent="周日周一周二周三周四周五周六".slice(d.getDay()*2,d.getDay()*2+2);}const show=props.clock_enable?1:0;if(show!==clockShown){clockShown=show;clock.style.opacity=show;}}
+function loc(p,n){return gl.getUniformLocation(p,n)}
+function set1(p,n,v){const l=loc(p,n);if(l!==null)gl.uniform1f(l,v)}
+function set2(p,n,x,y){const l=loc(p,n);if(l!==null)gl.uniform2f(l,x,y)}
+function set1i(p,n,v){const l=loc(p,n);if(l!==null)gl.uniform1i(l,v)}
+function bindTex(p,n,unit,t){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);const l=loc(p,n);if(l!==null)gl.uniform1i(l,unit)}
+function beginPass(dst,p){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);
+  gl.viewport(0,0,dst?dst.w:canvas.width,dst?dst.h:canvas.height);
+  gl.useProgram(p);
+  const l=gl.getAttribLocation(p,"aPos");
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(l);
+  gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+}
+function drawPass(){gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+function runPass(dst,p,setup){beginPass(dst,p);setup(p);drawPass();}
+function downsample(src,dst){
+  runPass(dst,programs.down,p=>{bindTex(p,"uSource",8,src.t);});
+}
+function blur2(src,dst,tmp,sx,sy,weight){
+  const rx=Math.min(128,Math.ceil(3*sx)),ry=Math.min(128,Math.ceil(3*sy));
+  runPass(tmp,programs.blur,p=>{bindTex(p,"uSource",8,src.t);set2(p,"uTexel",1/src.w,1/src.h);
+    set2(p,"uDirection",1,0);set1(p,"uSigma",sx);set1(p,"uScale",1);set1i(p,"uRadius",rx);});
+  runPass(dst,programs.blur,p=>{bindTex(p,"uSource",8,tmp.t);set2(p,"uTexel",1/tmp.w,1/tmp.h);
+    set2(p,"uDirection",0,1);set1(p,"uSigma",sy);set1(p,"uScale",weight);set1i(p,"uRadius",ry);});
+}
+function uniformsCommon(p,t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms,meteorOn){
+ set2(p,"uResolution",canvas.width,canvas.height);const a=canvas.width/canvas.height,sa=3840/2160;set2(p,"uCoverScale",a>sa?1:a/sa,a>sa?sa/a:1);
+ [["uTime",t],["uEf",ef],["uEs",es],["uStrength",strength],["uDepth",depth],["uFade",fade],["uFv",fv],["uFlash",flash],["uLoopT",loop],["uIntensity",intensity],["uStarScale",star],["uMeteorEnable",meteorOn?1:0]].forEach(x=>set1(p,x[0],x[1]));
+ [["uPlate",0,plateTex],["uG",1,mapTex[0]],["uH",2,mapTex[1]],["uA",3,mapTex[2]],["uStar",4,mapTex[3]],["uMw",5,mapTex[4]],["uSky",6,mapTex[5]],["uMoving",7,mapTex[6]]].forEach(x=>bindTex(p,x[0],x[1],x[2]));
+ set1i(p,"uMeteorCount",Math.min(ms.length,3));for(let i=0;i<3;i++){const m=ms[i]||{t:0,dur:1,strength:0,p0:[0,0],p1:[0,0]};const lm=loc(p,"uMeteor["+i+"]"),l0=loc(p,"uP0["+i+"]"),l1=loc(p,"uP1["+i+"]");if(lm)gl.uniform4f(lm,m.t,m.dur,m.strength,0);if(l0)gl.uniform4f(l0,m.p0[0],m.p0[1],0,0);if(l1)gl.uniform4f(l1,m.p1[0],m.p1[1],0,0);}
+}
+function sample(arr,t){const x=Math.max(0,Math.min(arr.length-1,t*24)),i=Math.floor(x),f=x-i;return arr[i]*(1-f)+(arr[Math.min(i+1,arr.length-1)]||0)*f}
+function smooth(a,b,x){let q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)}
+function playAudio(){if(!props.bgm_enable)return;audio.volume=props.bgm_volume/100;audio.play().catch(()=>{});}
+function meteorActive(t,ms){return props.meteors&&ms.some(m=>{const q=(t-m.t)/m.dur;return q>=0&&q<=1+4/m.dur;});}
+function runBloom(t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms){
+  const store=floatTargets?1:0.125;
+  runPass(targets.emit,programs.emit,p=>{uniformsCommon(p,t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms,true);set1(p,"uCorePass",0);set1(p,"uStoreScale",store);});
+  runPass(targets.cores,programs.emit,p=>{uniformsCommon(p,t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms,true);set1(p,"uCorePass",1);set1(p,"uStoreScale",store);});
+  downsample(targets.emit,targets.downs[0]);
+  downsample(targets.downs[0],targets.downs[1]);
+  downsample(targets.downs[1],targets.downs[2]);
+  const sig=[[1.5,1.5],[3.75,3.75],[8,8],[13.125,13.125]],wts=[0.58,0.23,0.070,0.020];
+  const srcs=[targets.emit,targets.downs[0],targets.downs[1],targets.downs[2]];
+  for(let i=0;i<4;i++)blur2(srcs[i],targets.tierOut[i],targets.tierTmp[i],sig[i][0],sig[i][1],wts[i]);
+  downsample(targets.cores,targets.coresHalf);
+  blur2(targets.coresHalf,targets.streak,targets.streakTmp,33,0.6,0.060);
+}
+function render(now){
+ requestAnimationFrame(render);if(now-lastFrame<14)return;lastFrame=now;resize();tickClock();if(!targets){buildTargets();}
+ if(video.readyState>=2&&video.currentTime!==lastVideoTime){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,plateTex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);}catch(e){}lastVideoTime=video.currentTime;}
+ const duration=D.duration||326.013,playing=!audio.paused&&!audio.ended;let t=playing?audio.currentTime:((now-startClock)/1000%duration);t=Math.max(0,Math.min(duration,t));
+ const synF=.5+.35*Math.sin(2*Math.PI*t/7.3),synS=.5+.30*Math.sin(2*Math.PI*t/11.9);let ef=sample(D.envFast,t),es=sample(D.envSlow,t);if(!playing){ef=.35*ef+.65*synF;es=.35*es+.65*synS;}
+ const strength=sample(D.strength,t),depth=.45+.55*strength,noise=.45*Math.sin(2*Math.PI*2.31*t+.3*Math.sin(2*Math.PI*.37*t))+.30*Math.sin(2*Math.PI*3.87*t+1.7)+.16*Math.sin(2*Math.PI*5.93*t+4.1)+.09*Math.sin(2*Math.PI*8.41*t+2.2);
+ const fade=smooth(0,3,t)*(1-smooth(313.5,326.01,t));let flash=0;const ms=D.meteors||[];for(const m of ms){const u=t-m.t;if(u>=0)flash+=m.strength*(1-Math.exp(-u/.08))*Math.exp(-u/.45);}
+ const intensity=props.light_enable?props.light_intensity/100:0,fv=1+depth*(.045*(2*ef-1)+.022*noise);
+ const active=meteorActive(t,ms),loop=video.duration>0?video.currentTime/video.duration:0;
+ const star=props.star_twinkle/100*intensity;
+ if(active)runBloom(t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms);
+ runPass(null,programs.final,p=>{
+   uniformsCommon(p,t,ef,es,strength,depth,fade,fv,flash,loop,intensity,star,ms,active);
+   set1(p,"uBloomOn",active?1:0);set1(p,"uDecodeScale",floatTargets?1:8);
+   [["uEmission",8,targets.emit],["uTier1",9,targets.tierOut[0]],["uTier2",10,targets.tierOut[1]],
+    ["uTier3",11,targets.tierOut[2]],["uTier4",12,targets.tierOut[3]],["uStreak",13,targets.streak]]
+    .forEach(x=>bindTex(p,x[0],x[1],x[2].t));
+ });
+}
+video.play().catch(()=>{});playAudio();
+window.wallpaperPropertyListener={applyUserProperties(p){if(p.bgm_enable){props.bgm_enable=p.bgm_enable.value;if(props.bgm_enable)playAudio();else audio.pause();}if(p.bgm_volume){props.bgm_volume=p.bgm_volume.value;audio.volume=props.bgm_volume/100;}for(const k of ["light_enable","light_intensity","star_twinkle","meteors","clock_enable"])if(p[k])props[k]=p[k].value;},setPaused(paused){if(paused){audio.pause();video.pause();}else{video.play().catch(()=>{});playAudio();}}};
+requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

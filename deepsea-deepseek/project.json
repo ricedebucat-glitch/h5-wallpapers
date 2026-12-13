@@ -1,0 +1,61 @@
+{
+  "contentrating": "Everyone",
+  "description": "DeepSeek-chan · Deep-Sea State (深海状态 · 夜航星) — Native 4K 60fps Seamless Loop with Optical-Flow Constant Velocity, 32-bit Linear-Light Molten-Gold Telemetry & Full 《夜航星》 Instrumental BGM.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "bgm_enabled": {
+        "order": 100,
+        "text": "播放《夜航星》BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 101,
+        "text": "BGM 音量 (%)",
+        "type": "slider",
+        "value": 60
+      },
+      "show_clock": {
+        "order": 102,
+        "text": "显示极简深海舱时钟",
+        "type": "bool",
+        "value": false
+      },
+      "clock_position": {
+        "options": [
+          { "label": "左上角（推荐·暗舱区）", "value": "top-left" },
+          { "label": "右上角", "value": "top-right" },
+          { "label": "右下角", "value": "bottom-right" }
+        ],
+        "order": 103,
+        "text": "时钟位置",
+        "type": "combo",
+        "value": "top-left"
+      },
+      "clock_opacity": {
+        "max": 100,
+        "min": 20,
+        "order": 104,
+        "text": "时钟透明度 (%)",
+        "type": "slider",
+        "value": 85
+      },
+      "playback_speed": {
+        "max": 120,
+        "min": 60,
+        "order": 105,
+        "text": "画面流速 (%)",
+        "type": "slider",
+        "value": 100
+      }
+    },
+    "supportsaudioprocessing": false
+  },
+  "preview": "preview.jpg",
+  "title": "DeepSeek-chan · 深海状态 (4K 60fps · 夜航星)",
+  "type": "web",
+  "version": 1
+}

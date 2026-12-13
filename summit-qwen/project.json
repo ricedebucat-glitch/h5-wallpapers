@@ -1,0 +1,65 @@
+{
+  "type": "web",
+  "file": "index.html",
+  "preview": "preview.jpg",
+  "title": "山顶星野 / QWEN 6400 M — Summit Starfield",
+  "tags": [
+    "Anime",
+    "4K",
+    "48fps",
+    "Music"
+  ],
+  "contentrating": "Everyone",
+  "general": {
+    "properties": {
+      "bgm_enable": {
+        "index": 0,
+        "order": 0,
+        "text": "背景音乐 / Background music",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "index": 1,
+        "order": 1,
+        "text": "音乐音量 / Music volume",
+        "type": "slider",
+        "value": 50,
+        "min": 0,
+        "max": 100
+      },
+      "light_enable": {
+        "index": 2,
+        "order": 2,
+        "text": "灯光效果 / Light effects",
+        "type": "bool",
+        "value": true
+      },
+      "light_intensity": {
+        "index": 3,
+        "order": 3,
+        "text": "灯光强度 / Light intensity",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 100
+      },
+      "star_twinkle": {
+        "index": 4,
+        "order": 4,
+        "text": "星光闪烁 / Star twinkle",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 100
+      },
+      "clock_enable": {
+        "index": 5,
+        "order": 5,
+        "text": "时间 / Clock",
+        "type": "bool",
+        "value": true
+      }
+    }
+  }
+}

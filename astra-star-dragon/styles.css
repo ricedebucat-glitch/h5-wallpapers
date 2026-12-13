@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+  background: #04070c;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #04070c;
+}
+
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #04070c;
+  isolation: isolate;
+}
+
+.plate,
+.poster-layer,
+.transition-canvas,
+.fallback-plate,
+.fallback-shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+}
+
+.plate,
+.poster-layer,
+.fallback-plate {
+  object-fit: cover;
+  object-position: center;
+  background: #04070c;
+}
+
+.plate,
+.poster-layer,
+.fallback-plate {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.plate,
+.poster-layer {
+  z-index: 1;
+}
+
+.transition-canvas {
+  z-index: 3;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: #04070c;
+}
+
+.transition-canvas.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.fallback-plate {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fallback-shade {
+  z-index: 2;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: #04070c;
+}
+
+.stage.is-fallback-transition .plate,
+.stage.is-fallback-transition .fallback-plate {
+  visibility: visible;
+}
+
+.stage.is-fallback-transition .fallback-shade {
+  visibility: visible;
+}
+
+.stage[data-fit="contain"] .plate,
+.stage[data-fit="contain"] .poster-layer,
+.stage[data-fit="contain"] .fallback-plate {
+  object-fit: contain;
+}
+
+.debug-overlay {
+  position: absolute;
+  z-index: 5;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: none;
+  max-width: min(75vw, 520px);
+  padding: 6px 9px;
+  border: 1px solid rgb(196 215 232 / 18%);
+  border-radius: 3px;
+  background: rgb(4 7 12 / 62%);
+  color: rgb(221 232 242 / 74%);
+  font: 11px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+body.debug-enabled .debug-overlay {
+  display: block;
+}

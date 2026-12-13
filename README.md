@@ -43,11 +43,12 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | `agy-gemini/` | PROJECT AGY // GEMINI · 反重力工程师（轨道镜面露台 4K） | 3840×2160 / 60 fps / 悬浮视差 3D | 46 MB |
 | `wentian-qwen/` | PROJECT QWEN · 问天 — 霁蓝星夜 · 璇瑶玉璧（含二十四节气时钟） | 3840×2160 / 48 fps / 无缝循环 | 41 MB |
 | `huixing-qwen/` | PROJECT QWEN · 绘星 — 霁蓝星夜 · 折星长卷（与《问天》左右镜像双联） | 3840×2160 / 48 fps / 无缝循环 | 22 MB |
-| `opus-claude/` | OPUS · Scriptorium（落笔之前） | 自适应 / Canvas 逐帧 / 带 BGM | 9.3 MB |
+| `opus-claude/` | OPUS · Scriptorium（落笔之前） | 自适应 / Canvas 逐帧 / 带 BGM | 9.9 MB |
+| `summit-qwen/` | PROJECT QWEN · 山顶星野（QWEN 6400 M · 高峰观星） | 3840×2160 / 动态光影叠层 / 带 BGM | 15.2 MB |
+| `deepsea-deepseek/` | DeepSeek · 深海状态（夜航星） | 3840×2160 / 60 fps / 无缝循环 / 带 BGM | 59.1 MB |
+| `astra-star-dragon/` | GPT-6.3 ASTRA · 群星龙王（白龙王 / 黑龙王 双态旗舰版） | 3840×2160 / 60 fps / WebGL2 昼夜转场 / 自制环境音 | 27.3 MB |
 
-> `agy-gemini/` 是完整 Wallpaper Engine 项目（含 `project.json`、`preview.jpg`、BGM 与 HUD 层），下载后直接用 WE 的「打开已注册项目」或添加目录即可。
-
-每个目录里只有一份 `index.html`，另附该作品的 `README.md` 说明画面构成与素材来源。
+> `agy-gemini/`、`wentian-qwen/`、`huixing-qwen/`、`opus-claude/`、`summit-qwen/`、`deepsea-deepseek/`、`astra-star-dragon/` 均为**完整 Wallpaper Engine 网页壁纸目录**（含 `project.json`、`preview.jpg` 与视频/音频资源），请整目录下载后在 Wallpaper Engine 中打开或导入 `index.html`；其余早期作品为单文件纯代码 `index.html`。
 
 ### 授权
 
@@ -102,11 +103,12 @@ Double-click `index.html` and press `F11` for fullscreen; it also works as a scr
 | `agy-gemini/` | PROJECT AGY // GEMINI · Anti-gravity Engineer (orbital mirror balcony, 4K) | 3840×2160 / 60 fps / floating parallax 3D | 46 MB |
 | `wentian-qwen/` | PROJECT QWEN · Wentian — Indigo Starnight · Jade Armillary (with a 24-solar-term clock) | 3840×2160 / 48 fps / seamless loop | 41 MB |
 | `huixing-qwen/` | PROJECT QWEN · Huixing — Indigo Starnight · Folded-Star Scroll (mirror pair with *Wentian*) | 3840×2160 / 48 fps / seamless loop | 22 MB |
-| `opus-claude/` | OPUS · Scriptorium (Before the First Word) | adaptive / Canvas per-frame / with BGM | 9.3 MB |
+| `opus-claude/` | OPUS · Scriptorium (Before the First Word) | adaptive / Canvas per-frame / with BGM | 9.9 MB |
+| `summit-qwen/` | PROJECT QWEN · Summit Starfield (QWEN 6400 M) | 3840×2160 / layered sky & lantern lighting / with BGM | 15.2 MB |
+| `deepsea-deepseek/` | DeepSeek · Deep Sea State (Night Voyager) | 3840×2160 / 60 fps / seamless loop / with BGM | 59.1 MB |
+| `astra-star-dragon/` | GPT-6.3 ASTRA · Dual Sovereign of the Stars (Day & Night Flagship) | 3840×2160 / 60 fps / WebGL2 day-night transition / ambient audio | 27.3 MB |
 
-> `agy-gemini/` is a complete Wallpaper Engine project (it ships `project.json`, `preview.jpg`, BGM and a HUD layer). Use WE's **Open registered project**, or simply add the folder.
-
-Each folder holds one `index.html` plus that work's own `README.md` describing the composition and asset sources.
+> `agy-gemini/`, `wentian-qwen/`, `huixing-qwen/`, `opus-claude/`, `summit-qwen/`, `deepsea-deepseek/`, and `astra-star-dragon/` are **complete Wallpaper Engine project folders** (shipping `project.json`, `preview.jpg`, and local media assets). Download the whole folder and import its `index.html` (or open as a registered WE project). Earlier entries are standalone single-file Canvas HTMLs.
 
 ### License
 

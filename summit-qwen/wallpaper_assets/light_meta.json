@@ -1,0 +1,14 @@
+{
+  "E_HALF": 0.5,
+  "tint": [
+    0.95,
+    0.98,
+    1.05
+  ],
+  "meteor_paths": [],
+  "flame_pixel": [
+    1065,
+    1700
+  ],
+  "loop_period_seconds": 4.958333333333333
+}

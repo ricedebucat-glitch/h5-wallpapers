@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Dual Sovereign of the Stars</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="config.js"></script>
+  <script defer src="core/ConfigSchema.js"></script>
+  <script defer src="core/TransitionWebGL2.js"></script>
+  <script defer src="core/AudioEngine.js"></script>
+  <script defer src="core/EngineCore.js"></script>
+  <script defer src="adapters/wallpaper-engine/we_adapter.js"></script>
+</head>
+<body>
+  <main id="stage" class="stage" data-fit="cover" aria-label="Dual Sovereign of the Stars wallpaper">
+    <video id="video-day" class="plate" muted playsinline loop preload="none" aria-hidden="true"></video>
+    <video id="video-night" class="plate" muted playsinline loop preload="none" aria-hidden="true"></video>
+    <img id="poster-layer" class="poster-layer" alt="" aria-hidden="true">
+    <canvas id="transition-canvas" class="transition-canvas" aria-hidden="true"></canvas>
+    <img id="fallback-day" class="fallback-plate" alt="" aria-hidden="true">
+    <img id="fallback-night" class="fallback-plate" alt="" aria-hidden="true">
+    <div id="fallback-shade" class="fallback-shade" aria-hidden="true"></div>
+    <output id="debug-overlay" class="debug-overlay" aria-live="off"></output>
+  </main>
+</body>
+</html>
