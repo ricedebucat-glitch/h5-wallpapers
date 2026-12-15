@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《月华与玄墨》第1话 · 霜月古梅 宋廊膝枕 (4K60)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070b14; user-select: none;
+    }
+    #bgVideo {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      object-fit: cover; display: block; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <video id="bgVideo" src="video/ep01_loop_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
+  <script>
+    (() => {
+      const video = document.getElementById('bgVideo');
+      const state = {
+        masterVolume: 0.75,
+        musicVolume: 1.00,
+        binauralMode: '6.0', // 'off' | '4.5' | '6.0' | '8.0'
+        binauralVolume: 0.45, // 1.0 -> -18dB safe ceiling; 0.45 -> ~-25dB studio default!
+        breathVolume: 0.25,   // 0.25 -> -42 LUFS ultra-subtle default (-6dB); 1.0 -> -30 LUFS safe ceiling!
+        playbackSpeed: 1.00,
+        isPaused: false
+      };
+
+      let ctx = null;
+      let masterGain = null, l1Gain = null, l2Gain = null, l3Gain = null;
+      const buffers = {};
+      let l1Src = null, l2Src = null, l3Src = null;
+      let activeBinKey = null;
+      let audioReady = false;
+
+      async function loadBuf(url) {
+        const res = await fetch(url);
+        const ab = await res.arrayBuffer();
+        return await ctx.decodeAudioData(ab);
+      }
+
+      function applyGains(smooth = 0.25) {
+        if (!ctx || !masterGain) return;
+        const now = ctx.currentTime;
+        const m = state.isPaused ? 0.0 : state.masterVolume;
+        masterGain.gain.setTargetAtTime(m, now, smooth * 0.3);
+        l1Gain.gain.setTargetAtTime(state.musicVolume, now, smooth * 0.3);
+        // L2 WAVs are pre-calibrated at -18 dBFS ceiling; 0.45 -> ~-25 dB relative to L1!
+        const binTarget = state.binauralMode === 'off' ? 0.0 : state.binauralVolume;
+        l2Gain.gain.setTargetAtTime(binTarget, now, smooth * 0.4);
+        // L3 OGG is pre-calibrated at -36 LUFS; slider 0..1 maps 0.0..2.0x (safe <= -30 LUFS ceiling)
+        l3Gain.gain.setTargetAtTime(state.breathVolume * 2.0, now, smooth * 0.3);
+      }
+
+      function switchBinaural(mode) {
+        if (!audioReady || !ctx) return;
+        if (mode === 'off') {
+          if (l2Src) { try { l2Src.stop(); } catch (_) {} l2Src = null; }
+          activeBinKey = null;
+          applyGains(0.2);
+          return;
+        }
+        if (activeBinKey === mode && l2Src) {
+          applyGains(0.2);
+          return;
+        }
+        if (l2Src) { try { l2Src.stop(); } catch (_) {} l2Src = null; }
+        const key = 'L2_' + mode;
+        const buf = buffers[key];
+        if (!buf) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(l2Gain);
+        // Align phase cleanly to video clock modulo 8.0s
+        const offset = (video.currentTime || 0) % buf.duration;
+        src.start(0, offset);
+        l2Src = src;
+        activeBinKey = mode;
+        applyGains(0.3);
+      }
+
+      async function initAudio() {
+        if (ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        ctx = new AudioCtx({ sampleRate: 48000 });
+        masterGain = ctx.createGain();
+        l1Gain = ctx.createGain();
+        l2Gain = ctx.createGain();
+        l3Gain = ctx.createGain();
+        l1Gain.connect(masterGain);
+        l2Gain.connect(masterGain);
+        l3Gain.connect(masterGain);
+        masterGain.connect(ctx.destination);
+        masterGain.gain.value = 0.0;
+
+        try {
+          const [b1, b3, b45, b60, b80] = await Promise.all([
+            loadBuf('audio/L1_music_200s.ogg'),
+            loadBuf('audio/L3_breath_200s.ogg'),
+            loadBuf('audio/L2_4p5Hz_8s.wav'),
+            loadBuf('audio/L2_6p0Hz_8s.wav'),
+            loadBuf('audio/L2_8p0Hz_8s.wav'),
+          ]);
+          buffers.L1 = b1; buffers.L3 = b3;
+          buffers['L2_4.5'] = b45; buffers['L2_6.0'] = b60; buffers['L2_8.0'] = b80;
+
+          l1Src = ctx.createBufferSource();
+          l1Src.buffer = b1; l1Src.loop = true; l1Src.connect(l1Gain);
+
+          l3Src = ctx.createBufferSource();
+          l3Src.buffer = b3; l3Src.loop = true; l3Src.connect(l3Gain);
+
+          const tStart = ctx.currentTime + 0.05;
+          l1Src.start(tStart);
+          l3Src.start(tStart);
+          audioReady = true;
+          switchBinaural(state.binauralMode);
+          applyGains(0.6);
+        } catch (err) {
+          console.warn('Audio init warning:', err);
+        }
+      }
+
+      // Auto-start in Wallpaper Engine CEF (and unlock on click in normal browser preview)
+      initAudio();
+      window.addEventListener('pointerdown', () => {
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }, { passive: true });
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.mastervolume) state.masterVolume = props.mastervolume.value / 100.0;
+          if (props.musicvolume) state.musicVolume = props.musicvolume.value / 100.0;
+          if (props.binauralmode) {
+            state.binauralMode = String(props.binauralmode.value);
+            switchBinaural(state.binauralMode);
+          }
+          if (props.binauralvolume) state.binauralVolume = props.binauralvolume.value / 100.0;
+          if (props.breathvolume) state.breathVolume = props.breathvolume.value / 100.0;
+          if (props.playbackspeed) {
+            state.playbackSpeed = Math.max(0.75, Math.min(1.25, props.playbackspeed.value / 100.0));
+            video.playbackRate = state.playbackSpeed;
+          }
+          applyGains(0.25);
+        },
+        setPaused(paused) {
+          state.isPaused = !!paused;
+          if (paused) {
+            video.pause();
+            if (ctx && ctx.state === 'running') ctx.suspend();
+          } else {
+            video.play().catch(() => {});
+            if (ctx && ctx.state === 'suspended') ctx.resume();
+          }
+          applyGains(0.15);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

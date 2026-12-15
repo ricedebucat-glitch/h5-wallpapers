@@ -1,0 +1,97 @@
+{
+  "contentrating": "Everyone",
+  "description": "《月华与玄墨》第1话《霜月古梅 · 飞檐问缘》（Kimi 月华剑仙 × GLM 青丘玄墨大妖）4K 60fps 丝滑无缝循环动态壁纸。内含三层独立可调声学母带：ACE Studio 原创 G 大调五声宋韵纯器乐 ＋ D3=146.875Hz 属音和声锁频双耳节拍（4.5Hz 深睡 / 6.0Hz 治愈 / 8.0Hz 专注）＋ 8.00s 视听同频潜意识月湖呼吸引导（建议佩戴耳机体验，画面零 UI）。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "mastervolume": {
+        "index": 0,
+        "order": 100,
+        "text": "总音量 (Master Volume)",
+        "type": "slider",
+        "value": 75,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "musicvolume": {
+        "index": 1,
+        "order": 101,
+        "text": "L1 · 宋韵月夜主乐音量",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "binauralmode": {
+        "index": 2,
+        "order": 102,
+        "text": "L2 · 和声锁频双耳节拍 (D3 属音)",
+        "type": "combo",
+        "value": "6.0",
+        "options": [
+          {
+            "label": "关闭 (Off)",
+            "value": "off"
+          },
+          {
+            "label": "4.5 Hz · 深 Theta 深夜助眠",
+            "value": "4.5"
+          },
+          {
+            "label": "6.0 Hz · 高 Theta 治愈放空 (推荐)",
+            "value": "6.0"
+          },
+          {
+            "label": "8.0 Hz · Alpha 清醒专注",
+            "value": "8.0"
+          }
+        ]
+      },
+      "binauralvolume": {
+        "index": 3,
+        "order": 103,
+        "text": "L2 · 双耳节拍强度 (安全限幅)",
+        "type": "slider",
+        "value": 45,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "breathvolume": {
+        "index": 4,
+        "order": 104,
+        "text": "L3 · 潜意识湖风呼吸引导 (8s同频)",
+        "type": "slider",
+        "value": 25,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "playbackspeed": {
+        "index": 5,
+        "order": 105,
+        "text": "画面呼吸节奏倍率 (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 75,
+        "max": 125,
+        "editable": true
+      }
+    },
+    "supportsaudioprocessing": false
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Relaxing",
+    "4K",
+    "60FPS",
+    "Chinese",
+    "Binaural"
+  ],
+  "title": "月华与玄墨 Ep1 · 霜月古梅 宋廊膝枕 (4K60 · 双耳节拍)",
+  "type": "web",
+  "version": 1
+}
