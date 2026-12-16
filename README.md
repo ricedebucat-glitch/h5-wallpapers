@@ -49,8 +49,9 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | `astra-star-dragon/` | GPT-6.3 ASTRA · 群星龙王（白龙王 / 黑龙王 双态旗舰版） | 3840×2160 / 60 fps / WebGL2 昼夜转场 / 自制环境音 | 27.3 MB |
 | `yuehua-kimi-glm/` | 月华与玄墨 Ep.1 · 霜月古梅 宋廊膝枕（Kimi 剑仙 × GLM 小狐狸） | 3840×2160 / 60 fps / 无缝循环 / 原创宋韵纯器乐 + 4.5·6.0·8.0Hz 属音双耳节拍 + 8s 潜意识呼吸引导 | 24.9 MB |
 | `moban-gpt4o/` | 《末班》(Last Bus) · GPT-4o 冬夜候车亭（23:40 雪夜） | 3840×2160 / 60 fps / 8s 无缝循环 / 含原创人机共创 6 轨配乐《末班》（[ACE 工程已开源](https://github.com/ricedebucat-glitch/ACEproject)） | 12.8 MB |
+| `airlock-gemini/` | PROJECT AGY // GEMINI · 轨道气闸舱 G-01（Orbital Airlock） | 3840×2160 / 60 fps / WebGL2 全景无撕裂 3D 视差 + 失重水球频率波纹 + 右侧玻璃刻度 VU 响度表 + 轨道时钟 | 7.8 MB |
 
-> `agy-gemini/`、`wentian-qwen/`、`huixing-qwen/`、`opus-claude/`、`summit-qwen/`、`deepsea-deepseek/`、`astra-star-dragon/`、`yuehua-kimi-glm/`、`moban-gpt4o/` 均为**完整 Wallpaper Engine 网页壁纸目录**（含 `project.json`、`preview.jpg` 与视频/音频资源），请整目录下载后在 Wallpaper Engine 中打开或导入 `index.html`；其余早期作品为单文件纯代码 `index.html`。
+> `agy-gemini/`、`wentian-qwen/`、`huixing-qwen/`、`opus-claude/`、`summit-qwen/`、`deepsea-deepseek/`、`astra-star-dragon/`、`yuehua-kimi-glm/`、`moban-gpt4o/`、`airlock-gemini/` 均为**完整 Wallpaper Engine 网页壁纸目录**（含 `project.json`、`preview.jpg` 与视频/音频资源），请整目录下载后在 Wallpaper Engine 中打开或导入 `index.html`；其余早期作品为单文件纯代码 `index.html`。
 
 ### 授权
 
@@ -111,8 +112,9 @@ Double-click `index.html` and press `F11` for fullscreen; it also works as a scr
 | `astra-star-dragon/` | GPT-6.3 ASTRA · Dual Sovereign of the Stars (Day & Night Flagship) | 3840×2160 / 60 fps / WebGL2 day-night transition / ambient audio | 27.3 MB |
 | `yuehua-kimi-glm/` | Moonlight & Ink Ep.1 · Frost-Moon Corridor Lap-Pillow (Kimi × GLM) | 3840×2160 / 60 fps / seamless loop / original Song instrumental + 4.5·6.0·8.0Hz harmonic binaural beats + 8s breath cue | 24.9 MB |
 | `moban-gpt4o/` | Last Bus (《末班》) · GPT-4o Winter Bus Shelter (23:40 Snowfall) | 3840×2160 / 60 fps / 8s seamless loop / original 6-track score *Last Bus* ([ACE project open-sourced](https://github.com/ricedebucat-glitch/ACEproject)) | 12.8 MB |
+| `airlock-gemini/` | PROJECT AGY // GEMINI · Orbital Airlock G-01 | 3840×2160 / 60 fps / WebGL2 zero-tear 3D parallax + zero-G water orb frequency cymatics + etched glass tick VU meter + orbital clock | 7.8 MB |
 
-> `agy-gemini/`, `wentian-qwen/`, `huixing-qwen/`, `opus-claude/`, `summit-qwen/`, `deepsea-deepseek/`, `astra-star-dragon/`, `yuehua-kimi-glm/`, and `moban-gpt4o/` are **complete Wallpaper Engine project folders** (shipping `project.json`, `preview.jpg`, and local media assets). Download the whole folder and import its `index.html` (or open as a registered WE project). Earlier entries are standalone single-file Canvas HTMLs.
+> `agy-gemini/`, `wentian-qwen/`, `huixing-qwen/`, `opus-claude/`, `summit-qwen/`, `deepsea-deepseek/`, `astra-star-dragon/`, `yuehua-kimi-glm/`, `moban-gpt4o/`, and `airlock-gemini/` are **complete Wallpaper Engine project folders** (shipping `project.json`, `preview.jpg`, and local media assets). Download the whole folder and import its `index.html` (or open as a registered WE project). Earlier entries are standalone single-file Canvas HTMLs.
 
 ### License
 

@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity · Gemini G-01 — Orbital Airlock (4K 60fps WebGL2)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050810;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    video { display: none; }
+
+    /* Minimal Aerospace Orbital Telemetry Clock (toggleable via WE project.json) */
+    #clock-widget {
+      position: fixed;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #clock-widget.pos-tl {
+      top: 4.0vh;
+      left: 3.2vw;
+      text-align: left;
+    }
+    #clock-widget.pos-br {
+      bottom: 4.6vh;
+      right: 3.2vw;
+      text-align: right;
+    }
+    #clock-widget.pos-tr {
+      top: 4.0vh;
+      right: 3.2vw;
+      text-align: right;
+    }
+    #clock-widget.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .clock-tag {
+      font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+      font-size: clamp(10px, 0.72vw, 14px);
+      letter-spacing: 0.24em;
+      color: rgba(255, 206, 138, 0.72);
+      margin-bottom: 6px;
+      text-shadow: 0 1px 6px rgba(4, 8, 18, 0.85);
+    }
+    .clock-time {
+      font-family: "Segoe UI Light", "Segoe UI Semilight", "Segoe UI", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(42px, 4.1vw, 82px);
+      line-height: 1.0;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(236, 241, 255, 0.94);
+      text-shadow:
+        0 0 14px rgba(154, 194, 255, 0.36),
+        0 0 34px rgba(255, 224, 178, 0.16),
+        0 2px 10px rgba(4, 8, 18, 0.75);
+    }
+    .clock-colon {
+      display: inline-block;
+      margin: 0 0.02em;
+      transform: translateY(-0.05em);
+      transition: opacity 0.25s ease;
+    }
+    .clock-divider {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0 8px 0;
+    }
+    #clock-widget.pos-tl .clock-divider {
+      justify-content: flex-start;
+      flex-direction: row-reverse;
+    }
+    #clock-widget.pos-br .clock-divider,
+    #clock-widget.pos-tr .clock-divider {
+      justify-content: flex-end;
+    }
+    .clock-line {
+      width: clamp(120px, 10.5vw, 210px);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 208, 142, 0.0), rgba(255, 208, 142, 0.55) 60%, rgba(255, 208, 142, 0.92));
+      box-shadow: 0 0 8px rgba(255, 208, 142, 0.32);
+    }
+    #clock-widget.pos-tl .clock-line {
+      background: linear-gradient(270deg, rgba(255, 208, 142, 0.0), rgba(255, 208, 142, 0.55) 60%, rgba(255, 208, 142, 0.92));
+    }
+    .clock-pip {
+      width: 5px;
+      height: 5px;
+      background: #FFD08E;
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px rgba(255, 208, 142, 0.85);
+    }
+    .clock-date {
+      font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+      font-size: clamp(11px, 0.86vw, 17px);
+      letter-spacing: 0.18em;
+      color: rgba(255, 214, 156, 0.88);
+      text-shadow:
+        0 0 10px rgba(255, 214, 156, 0.28),
+        0 1px 6px rgba(4, 8, 18, 0.80);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <video id="vidBg" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+
+  <div id="clock-widget" class="pos-tl">
+    <div class="clock-tag">AIRLOCK G-01 // ORBITAL STANDBY</div>
+    <div class="clock-time"><span id="clk-hh">00</span><span class="clock-colon" id="clk-sep">:</span><span id="clk-mm">00</span></div>
+    <div class="clock-divider">
+      <div class="clock-line"></div>
+      <div class="clock-pip"></div>
+    </div>
+    <div class="clock-date" id="clk-date">2026.12.16 // WED</div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gl");
+      const vidBg = document.getElementById("vidBg");
+      const clockWidget = document.getElementById("clock-widget");
+      const clkHH = document.getElementById("clk-hh");
+      const clkMM = document.getElementById("clk-mm");
+      const clkSep = document.getElementById("clk-sep");
+      const clkDate = document.getElementById("clk-date");
+
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+
+      if (!gl) {
+        document.body.innerHTML = "<p style='color:#fff;padding:24px;font-family:sans-serif'>WebGL2 not supported</p>";
+        return;
+      }
+
+      const cfg = {
+        showClock: true,
+        clockPos: "tl",
+        parallax: 0.48,
+        interactiveFx: 0.65,
+        audioReactive: true,
+        audioSens: 0.65,
+        colorMood: 0,
+        sensitivity: 0.72,
+        smoothing: 0.07,
+        idleBreath: true,
+      };
+
+      function applyClockUI() {
+        clockWidget.classList.toggle("hidden", !cfg.showClock);
+        clockWidget.classList.remove("pos-tl", "pos-br", "pos-tr");
+        clockWidget.classList.add("pos-" + (cfg.clockPos || "tl"));
+      }
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.show_clock) {
+            cfg.showClock = Boolean(props.show_clock.value);
+            applyClockUI();
+          }
+          if (props.clock_position) {
+            cfg.clockPos = String(props.clock_position.value || "tl");
+            applyClockUI();
+          }
+          if (props.parallax_amount) cfg.parallax = props.parallax_amount.value / 100.0;
+          if (props.interactive_fx) cfg.interactiveFx = props.interactive_fx.value / 100.0;
+          if (props.audio_reactive) cfg.audioReactive = Boolean(props.audio_reactive.value);
+          if (props.audio_sensitivity) cfg.audioSens = props.audio_sensitivity.value / 100.0;
+          if (props.color_mood) cfg.colorMood = parseInt(props.color_mood.value, 10) || 0;
+          if (props.mouse_sensitivity) cfg.sensitivity = props.mouse_sensitivity.value / 100.0;
+          if (props.smoothing) cfg.smoothing = props.smoothing.value / 100.0;
+          if (props.idle_breath) cfg.idleBreath = Boolean(props.idle_breath.value);
+        },
+        setPaused(isPaused) {
+          if (isPaused) {
+            vidBg.pause();
+          } else {
+            vidBg.play().catch(() => {});
+          }
+        },
+      };
+
+      // Real-time Wallpaper Engine Audio Spectrum Listener:
+      //   - Band energies (bass / mid / high)
+      //   - Spectral Centroid (uFreqNorm: 0=sub-bass -> 1=crystalline highs) -> Zero-G Water Orb Cymatics!
+      //   - Logarithmic Loudness Level + Peak-Hold (uAudioLevel, uAudioPeak) -> Right Glass Etched Tick VU Meter!
+      let rawBass = 0.0, rawMid = 0.0, rawHigh = 0.0;
+      let rawLevel = 0.0, rawFreqNorm = 0.35;
+      let smBass = 0.0, smMid = 0.0, smHigh = 0.0;
+      let smLevel = 0.0, smPeak = 0.0, smFreqNorm = 0.35;
+
+      function handleAudioArray(arr) {
+        if (!arr || arr.length < 64) return;
+        const half = Math.min(64, Math.floor(arr.length / 2));
+        let b = 0, m = 0, h = 0;
+        let sumE = 0.0, weightedBin = 0.0, sumSq = 0.0;
+
+        for (let i = 0; i < half; i++) {
+          const v = 0.5 * ((arr[i] || 0) + (arr[i + half] || 0));
+          const vc = Math.max(0.0, v - 0.008);
+          sumSq += vc * vc;
+          // Perceptual frequency weighting (log-spaced centroid across 64 WE bins)
+          const wBin = Math.pow(i / Math.max(1, half - 1), 0.72);
+          sumE += vc;
+          weightedBin += vc * wBin;
+          if (i < 6) b += v;
+          else if (i >= 8 && i < 28) m += v;
+          else if (i >= 32 && i < 58) h += v;
+        }
+
+        rawBass = Math.max(0.0, (b / 6.0) - 0.014);
+        rawMid  = Math.max(0.0, (m / 20.0) - 0.010);
+        rawHigh = Math.max(0.0, (h / 26.0) - 0.008);
+
+        // RMS loudness compressed logarithmically into [0, 1] for authentic VU ballistics
+        const rms = Math.sqrt(sumSq / half);
+        rawLevel = Math.max(0.0, rms - 0.008);
+
+        // Only update spectral centroid when signal is above quiet floor (smoothly holds last frequency during pauses)
+        if (sumE > 0.12) {
+          rawFreqNorm = Math.max(0.0, Math.min(1.0, weightedBin / sumE));
+        }
+      }
+
+      if (window.wallpaperRegisterAudioListener) {
+        window.wallpaperRegisterAudioListener(handleAudioArray);
+      }
+
+      // Clock Updater
+      const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      function updateClock() {
+        const d = new Date();
+        clkHH.textContent = String(d.getHours()).padStart(2, "0");
+        clkMM.textContent = String(d.getMinutes()).padStart(2, "0");
+        clkSep.style.opacity = (d.getSeconds() % 2 === 0) ? "0.95" : "0.32";
+        clkDate.textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}  //  ${WEEKDAYS[d.getDay()]}`;
+      }
+      updateClock();
+      applyClockUI();
+      setInterval(updateClock, 500);
+
+      // =========================================================================
+      // WebGL2 Shaders — Full-Frame Zero-Tear Rigid 3D Parallax +
+      //   1) Interactive Zero-G Water Orb Liquid Ripples & Caustics
+      //   2) Pivoting Panavision Anamorphic Lens Ghosts (Helmet Optics)
+      //   3) Physical Audio-Reactive Airlock LEDs / Glass Ticks / G-01 Prism Foil
+      //   4) Subtle Foreground Camera-Depth Zero-G Dust & Highlight-Safe Filmic Guard
+      // =========================================================================
+      const vsSrc = `#version 300 es
+        precision highp float;
+        const vec2 POS[3] = vec2[3](
+          vec2(-1.0, -1.0),
+          vec2( 3.0, -1.0),
+          vec2(-1.0,  3.0)
+        );
+        out vec2 vUv;
+        void main() {
+          vec2 p = POS[gl_VertexID];
+          vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+          gl_Position = vec4(p, 0.0, 1.0);
+        }
+      `;
+
+      const fsSrc = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uBgVideo;
+        uniform sampler2D uMasks;       // R=Amber LEDs, G=Etched Glass Ticks, B=G-01 Prism Foil, A=Face Keep-Out
+        uniform vec2  uOffset;          // Damped mouse (-1..1) + subtle idle breath
+        uniform vec2  uMouseUv;         // Raw cursor UV (0..1) in video space for water orb interaction
+        uniform float uParallax;
+        uniform vec2  uCoverScale;
+        uniform float uTime;
+        uniform float uFxAmp;           // Interactive optical overlay strength (0..1.2)
+        uniform vec3  uAudio;           // (bass, mid, high) smoothed
+        uniform vec3  uAudioMeta;       // (vuLevel 0..1, vuPeak 0..1, freqCentroid 0..1)
+        uniform float uOrbPulse;        // Interactive mouse/click ripple energy on water orb (0..1)
+        uniform float uOrbPhase;        // Ripple propagation timer
+        uniform float uClickWave;       // Click airlock scan subtle radial wave (0..1)
+        uniform int   uColorMood;       // 0=Canonical, 1=Deep Ice, 2=Golden Terminator
+
+        // Exact 4K calibrated scene anchors (normalized to 3840x2160)
+        const vec2 SUN_UV   = vec2(2852.0 / 3840.0,  198.0 / 2160.0);
+        const vec2 ORB_UV   = vec2( 760.0 / 3840.0, 1715.0 / 2160.0);
+        const vec2 BEZ_UV   = vec2(1975.0 / 3840.0,  720.0 / 2160.0);
+        const float TICK_Y_TOP = 0.221; // Exact top etched glass calibration tick
+        const float TICK_Y_BOT = 0.422; // Exact bottom etched glass calibration tick
+        const float ASPECT  = 3840.0 / 2160.0;
+
+        vec3 srgbToLinear(vec3 c) {
+          return pow(max(c, vec3(0.0)), vec3(2.2));
+        }
+
+        vec3 linearToSrgb(vec3 c) {
+          return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+        }
+
+        // Exact zero-tear full-frame rigid 3D perspective tilt (proven on AGY-alpha 05)
+        vec2 rigidTilt(vec2 uv, vec2 tiltRad, vec2 pan, float zoom) {
+          vec2 p = (uv - 0.5) * zoom;
+          float z = 1.0 + p.x * tiltRad.x + p.y * tiltRad.y;
+          vec2 q = p / max(z, 0.65) + pan;
+          return q + 0.5;
+        }
+
+        // Aspect-corrected distance
+        float distA(vec2 a, vec2 b) {
+          vec2 d = a - b;
+          d.x *= ASPECT;
+          return length(d);
+        }
+
+        // Soft hexagonal cinema aperture ghost SDF
+        float hexGhost(vec2 p, float r) {
+          p.x *= ASPECT;
+          vec2 q = abs(p);
+          float d = max(q.x * 0.866025 + q.y * 0.5, q.y);
+          return smoothstep(r, r * 0.35, d);
+        }
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        void main() {
+          vec2 uv = (vUv - 0.5) * uCoverScale + 0.5;
+
+          // 1) ZERO-TEAR FULL-FRAME RIGID 3D PARALLAX (exact 05 Orbital Terrace kinematics)
+          float bgZoom = 1.0 / (1.0 + uParallax * 0.044);
+          vec2  bgTilt = uOffset * (uParallax * 0.024);
+          vec2  bgPan  = -uOffset * (uParallax * 0.013);
+          vec2  bgUv   = clamp(rigidTilt(uv, bgTilt, bgPan, bgZoom), 0.0005, 0.9995);
+
+          // 2) ZERO-G WATER ORB — REAL-TIME FREQUENCY CYMATICS + MOUSE INTERACTIVE LIQUID REFRACTION
+          //    Low freq (bass) -> slow 2-3 lobe heavy waves + deep warm-amber gold
+          //    Mid freq        -> 5-6 lobe crisp concentric ripples + champagne ivory-gold
+          //    High freq       -> 10-12 lobe dense capillary micro-ripples + crystalline ice-pearl shimmer
+          vec2  dOrb = bgUv - ORB_UV;
+          vec2  dOrbA = vec2(dOrb.x * ASPECT, dOrb.y);
+          float rOrb = length(dOrbA);
+          const float ORB_RAD = 148.0 / 2160.0; // exact 148px radius at 2160p
+          float orbIn = smoothstep(ORB_RAD, ORB_RAD * 0.80, rOrb);
+
+          vec2 sampleUv = bgUv;
+          vec3 orbCausticCol = vec3(0.0);
+
+          if (orbIn > 0.001) {
+            float audioEnergy = clamp(uAudio.x * 0.50 + uAudio.y * 0.45 + uAudio.z * 0.55, 0.0, 1.35);
+            float freqC = clamp(uAudioMeta.z, 0.0, 1.0); // Spectral centroid 0=low -> 1=high
+            float totalAmp = (uOrbPulse * 0.95 + audioEnergy * 0.85) * max(uFxAmp, 0.35);
+            if (totalAmp > 0.002) {
+              float rn = rOrb / ORB_RAD;
+              float ang = atan(dOrbA.y, dOrbA.x);
+
+              // Continuous multi-mode Faraday/Cymatic standing-wave superposition keyed to frequency!
+              // Low mode: slow heavy 2-3 lobe liquid wobble
+              float wLow  = sin(rn * 9.5  - uTime * 3.2) * cos(ang * 2.0 + uTime * 1.1) * uAudio.x;
+              // Mid mode: fluid 5-lobe concentric rings
+              float wMid  = sin(rn * 19.0 - uTime * 6.2) * cos(ang * 5.0 - uTime * 2.0) * uAudio.y;
+              // High mode: dense 11-lobe high-frequency capillary crystalline ripples
+              float wHigh = sin(rn * 34.0 - uTime * 11.5) * cos(ang * 11.0 + uTime * 3.4) * uAudio.z;
+              // Mouse hover/click concentric surface-tension wave
+              float wMouse = sin(rn * 22.0 - uOrbPhase * 7.5) * exp(-rn * 1.35) * uOrbPulse;
+
+              float waveDisp = (wLow * 0.65 + wMid * 0.42 + wHigh * 0.24 + wMouse * 0.95);
+              vec2 dir = (rOrb > 1e-4) ? (dOrbA / rOrb) : vec2(0.0);
+              vec2 disp = vec2(dir.x / ASPECT, dir.y) * (waveDisp * 0.0046 * orbIn * max(uFxAmp, 0.35));
+              sampleUv = clamp(bgUv + disp, 0.0005, 0.9995);
+
+              // Frequency-mapped caustic wave pattern & optical palette
+              float kRadial = mix(10.0, 34.0, freqC);
+              float kLobes  = floor(mix(2.0, 11.0, freqC) + 0.5);
+              float speed   = mix(3.4, 11.0, freqC);
+              float cymPat  = pow(0.5 + 0.5 * sin(rn * kRadial - uTime * speed + 0.85 * cos(ang * kLobes + uTime * 1.8)), 2.4);
+              float mousePat = pow(0.5 + 0.5 * sin(rn * 18.0 - uOrbPhase * 6.5), 2.5) * uOrbPulse;
+              float rimGlow = exp(-pow((rn - 0.90) / 0.075, 2.0));
+
+              // Smooth color interpolation: Deep Amber-Gold (Bass) -> Warm Ivory (Mid) -> Crystalline Ice-Cyan (High)
+              vec3 colLow  = vec3(1.00, 0.56, 0.16);
+              vec3 colMid  = vec3(1.00, 0.86, 0.58);
+              vec3 colHigh = vec3(0.68, 0.90, 1.00);
+              vec3 freqTint = (freqC < 0.5)
+                ? mix(colLow, colMid, freqC * 2.0)
+                : mix(colMid, colHigh, (freqC - 0.5) * 2.0);
+
+              orbCausticCol = (freqTint * (0.34 * cymPat + 0.20 * rimGlow) * audioEnergy
+                            + vec3(1.00, 0.78, 0.42) * (0.28 * mousePat + 0.14 * rimGlow * uOrbPulse))
+                            * orbIn * max(uFxAmp, 0.35);
+            }
+          }
+
+          // Sample 4K60 VP9 video (which ALREADY retains all 4 baked linear VFX layers!)
+          vec3 bgLin = srgbToLinear(texture(uBgVideo, sampleUv).rgb);
+          vec4 mTex  = texture(uMasks, bgUv);
+          float faceKeepOut = mTex.a;
+
+          // Interactive / Audio-Reactive Optical Enhancement Overlay (strictly additive & highlight-guarded)
+          vec3 addLin = vec3(0.0);
+
+          // 2A) Water Orb Frequency Cymatic + Interactive Caustic Shimmer
+          addLin += orbCausticCol;
+
+          // 2B) Pivoting Panavision Optical Lens Ghosts (Camera/Helmet Glass Optics reacting to mouse!)
+          if (uFxAmp > 0.005) {
+            // Virtual sun moves slightly with camera optical tilt, mirroring ghosts across screen center
+            vec2 sunScreen = SUN_UV - uOffset * (uParallax * 0.028 + 0.018);
+            vec2 axis = vec2(0.5, 0.5) - sunScreen;
+
+            // Ghost 1: Soft ice-cyan hexagonal aperture iris near center-left
+            vec2 g1Pos = sunScreen + axis * 1.48;
+            float g1 = hexGhost(uv - g1Pos, 0.044) * 0.032;
+            // Ghost 2: Subtle warm-amber optical ring further along axis
+            vec2 g2Pos = sunScreen + axis * 1.92;
+            float d2 = distA(uv, g2Pos);
+            float g2 = exp(-pow((d2 - 0.034) / 0.008, 2.0)) * 0.036;
+            // Ghost 3: Tiny crisp diamond specular ghost near opposite side
+            vec2 g3Pos = sunScreen + axis * 2.28;
+            float d3 = distA(uv, g3Pos);
+            float g3 = exp(-(d3 * d3) / (2.0 * 0.012 * 0.012)) * 0.045;
+            // Subtle dynamic horizontal anamorphic glint breathing with mouse shift + highs
+            vec2 dSun = uv - sunScreen;
+            float anamDyn = exp(-(dSun.y * dSun.y) / (2.0 * 0.0055 * 0.0055))
+                          * exp(-abs(dSun.x) / 0.24)
+                          * (0.045 + 0.08 * uAudio.z + 0.04 * length(uOffset));
+
+            float ghostVis = uFxAmp * (0.45 + 0.55 * clamp(length(uOffset) * 1.35 + uAudio.z * 0.8, 0.0, 1.0));
+            vec3 ghostCol = vec3(0.52, 0.80, 1.00) * g1
+                          + vec3(1.00, 0.74, 0.42) * g2
+                          + vec3(0.84, 0.92, 1.00) * g3
+                          + vec3(0.75, 0.88, 1.00) * anamDyn;
+            addLin += ghostCol * ghostVis * (0.35 + 0.65 * faceKeepOut);
+          }
+
+          // 3) PHYSICAL AUDIO-REACTIVE AIRLOCK LIGHTS (anchored 100% via bgUv masks!)
+          float vuLevel = clamp(uAudioMeta.x, 0.0, 1.0);
+          float vuPeak  = clamp(uAudioMeta.y, 0.0, 1.0);
+          float audioOn = clamp(uAudio.x + uAudio.y + uAudio.z + vuLevel + vuPeak, 0.0, 2.0);
+          if (audioOn > 0.002) {
+            // 3A) Mids -> Real painted cabin warm-amber aerospace telemetry LEDs (left/right async)
+            float bankPhase = (bgUv.x < 0.5)
+              ? (0.75 + 0.25 * sin(uTime * 2.4 + bgUv.y * 5.0))
+              : (0.75 + 0.25 * cos(uTime * 2.1 + bgUv.y * 6.0));
+            float ledBoost = mTex.r * uAudio.y * 0.50 * bankPhase;
+            addLin += vec3(1.00, 0.52, 0.12) * ledBoost;
+
+            // 3B) RIGHT ETCHED GLASS CALIBRATION TICKS -> DIEGETIC REAL-TIME LOUDNESS VU METER + PEAK-HOLD PIP!
+            //     0% loudness = exact bottom tick (TICK_Y_BOT=0.422), 100% = exact top tick (TICK_Y_TOP=0.221)
+            if (mTex.g > 0.004) {
+              float vuH = clamp((TICK_Y_BOT - bgUv.y) / (TICK_Y_BOT - TICK_Y_TOP), 0.0, 1.0);
+              // Illuminated loudness fill rising smoothly from bottom tick upward
+              float fillMask = smoothstep(vuLevel + 0.032, vuLevel - 0.018, vuH) * smoothstep(0.005, 0.04, vuLevel);
+              // Bright meniscus leading edge right at current loudness level
+              float headEdge = exp(-pow((vuH - vuLevel) / 0.024, 2.0)) * smoothstep(0.01, 0.06, vuLevel);
+              // Floating peak-hold pip lingering at recent transient peak
+              float peakPip  = exp(-pow((vuH - vuPeak)  / 0.020, 2.0)) * smoothstep(0.03, 0.08, vuPeak);
+
+              // Refined aerospace VU gauge color ramp: Ice Silver-Cyan -> Orbital Gold -> Peak Amber
+              vec3 vuCol = (vuH < 0.62)
+                ? mix(vec3(0.68, 0.88, 1.00), vec3(0.86, 0.94, 1.00), vuH / 0.62)
+                : ((vuH < 0.86)
+                    ? mix(vec3(0.86, 0.94, 1.00), vec3(1.00, 0.80, 0.44), (vuH - 0.62) / 0.24)
+                    : mix(vec3(1.00, 0.80, 0.44), vec3(1.00, 0.54, 0.16), (vuH - 0.86) / 0.14));
+
+              vec3 tickAdd = vuCol * (0.68 * fillMask + 0.52 * headEdge)
+                           + vec3(1.00, 0.90, 0.66) * (0.85 * peakPip);
+              addLin += mTex.g * tickAdd;
+            }
+
+            // 3C) Highs -> G-01 translucent prism foil dichroic rainbow shimmer
+            float phF = bgUv.x * 18.0 + bgUv.y * 12.0 - uTime * 2.2;
+            vec3 irCol = pow(0.55 + 0.45 * sin(vec3(phF, phF + 2.094, phF + 4.188)), vec3(2.0));
+            addLin += irCol * mTex.b * uAudio.z * 0.34;
+
+            // 3D) Sub-Bass -> Curved airlock glass bezel specular rim hum
+            float rBez = distA(bgUv, BEZ_UV);
+            float bezRing = exp(-pow((rBez - (1096.0 / 2160.0)) / 0.0085, 2.0));
+            float thBez = atan(bgUv.y - BEZ_UV.y, (bgUv.x - BEZ_UV.x) * ASPECT);
+            float bezArc = smoothstep(0.65, -0.35, thBez) * smoothstep(-1.45, -0.55, thBez);
+            addLin += vec3(1.00, 0.91, 0.76) * bezRing * bezArc * uAudio.x * 0.22;
+          }
+
+          // 3E) Optional Click Airlock Optical Scan Pulse (subtle glass rim shimmer on click!)
+          if (uClickWave > 0.002 && uFxAmp > 0.01) {
+            float rBez = distA(bgUv, BEZ_UV);
+            float targetR = mix(0.18, 0.62, 1.0 - uClickWave);
+            float waveRing = exp(-pow((rBez - targetR) / 0.010, 2.0)) * uClickWave * uFxAmp;
+            addLin += vec3(0.72, 0.88, 1.00) * waveRing * 0.065 * faceKeepOut;
+          }
+
+          // 4) SUBTLE FOREGROUND CAMERA-DEPTH ZERO-G DUST MOTES (1.22x foreground parallax -> zero-tear 3D!)
+          if (uFxAmp > 0.02) {
+            vec2 fgUv = rigidTilt(uv, bgTilt * 1.24, bgPan * 1.32, bgZoom);
+            float dustSum = 0.0;
+            for (int i = 0; i < 12; i++) {
+              float fi = float(i);
+              vec2 seed = vec2(
+                fract(sin(fi * 91.7 + 13.4) * 43758.5453),
+                fract(sin(fi * 47.3 + 29.1) * 28461.7123)
+              );
+              // Drift along sunlit diagonal corridor (avoiding face)
+              vec2 basePos = mix(SUN_UV + vec2(-0.08, 0.06), ORB_UV + vec2(0.06, -0.06), seed.x)
+                           + (seed - 0.5) * vec2(0.32, 0.28);
+              vec2 mPos = basePos + vec2(
+                sin(uTime * (0.35 + 0.12 * seed.y) + fi * 1.7) * 0.014,
+                cos(uTime * (0.28 + 0.14 * seed.x) + fi * 2.3) * 0.018
+              );
+              float d = distA(fgUv, mPos);
+              float rad = 0.0018 + 0.0022 * seed.y;
+              float tw = 0.30 + 0.70 * pow(0.5 + 0.5 * sin(uTime * (1.2 + seed.x) + fi * 3.1), 1.8);
+              dustSum += exp(-pow(d / rad, 2.0)) * tw;
+            }
+            addLin += vec3(1.00, 0.92, 0.78) * dustSum * (0.14 + 0.22 * uAudio.z) * uFxAmp * faceKeepOut;
+          }
+
+          // Combine linear video + interactive overlay with soft filmic highlight shoulder (NEVER blows out!)
+          vec3 outLin = bgLin + addLin;
+          vec3 over = max(outLin - vec3(0.86), vec3(0.0));
+          outLin = min(outLin, vec3(0.86)) + over / (vec3(1.0) + over * 2.4);
+
+          // Optional Orbital Color Mood micro-grade (museum-restrained)
+          if (uColorMood == 1) {
+            // Deep-Space Ice
+            outLin *= vec3(0.93, 0.99, 1.07);
+          } else if (uColorMood == 2) {
+            // Golden Terminator
+            outLin *= vec3(1.06, 1.00, 0.91);
+          }
+
+          // Linear -> sRGB + subtle dark-zone blue-noise anti-banding dither
+          vec3 outSrgb = linearToSrgb(outLin);
+          float luma = dot(outSrgb, vec3(0.2126, 0.7152, 0.0722));
+          float dither = (hash12(gl_FragCoord.xy + fract(uTime) * 137.0) - 0.5) * (1.4 / 255.0);
+          outSrgb = clamp(outSrgb + dither * smoothstep(0.32, 0.05, luma), 0.0, 1.0);
+
+          fragColor = vec4(outSrgb, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(prog));
+      }
+      gl.useProgram(prog);
+
+      const locs = {
+        uBgVideo:    gl.getUniformLocation(prog, "uBgVideo"),
+        uMasks:      gl.getUniformLocation(prog, "uMasks"),
+        uOffset:     gl.getUniformLocation(prog, "uOffset"),
+        uMouseUv:    gl.getUniformLocation(prog, "uMouseUv"),
+        uParallax:   gl.getUniformLocation(prog, "uParallax"),
+        uCoverScale: gl.getUniformLocation(prog, "uCoverScale"),
+        uTime:       gl.getUniformLocation(prog, "uTime"),
+        uFxAmp:      gl.getUniformLocation(prog, "uFxAmp"),
+        uAudio:      gl.getUniformLocation(prog, "uAudio"),
+        uAudioMeta:  gl.getUniformLocation(prog, "uAudioMeta"),
+        uOrbPulse:   gl.getUniformLocation(prog, "uOrbPulse"),
+        uOrbPhase:   gl.getUniformLocation(prog, "uOrbPhase"),
+        uClickWave:  gl.getUniformLocation(prog, "uClickWave"),
+        uColorMood:  gl.getUniformLocation(prog, "uColorMood"),
+      };
+
+      function createTex(unit, initRgba) {
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(initRgba));
+        return tex;
+      }
+
+      const bgTex = createTex(0, [8, 12, 20, 255]);
+      const maskTex = createTex(1, [0, 0, 0, 255]);
+      gl.uniform1i(locs.uBgVideo, 0);
+      gl.uniform1i(locs.uMasks, 1);
+
+      let bgReady = false;
+      const posterImg = new Image();
+      posterImg.onload = () => {
+        if (!bgReady) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, bgTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, posterImg);
+        }
+      };
+      posterImg.src = "preview.jpg";
+
+      const maskImg = new Image();
+      maskImg.onload = () => {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maskImg);
+      };
+      maskImg.src = "vfx_masks.png";
+
+      let targetX = 0.0, targetY = 0.0;
+      let curX = 0.0, curY = 0.0;
+      let mouseUvX = 0.5, mouseUvY = 0.5;
+      let orbPulse = 0.0, orbPhase = 0.0, clickWave = 0.0;
+
+      const ORB_X = 760.0 / 3840.0;
+      const ORB_Y = 1715.0 / 2160.0;
+
+      window.addEventListener("mousemove", (e) => {
+        const nx = e.clientX / Math.max(window.innerWidth, 1);
+        const ny = e.clientY / Math.max(window.innerHeight, 1);
+        targetX = nx * 2.0 - 1.0;
+        targetY = ny * 2.0 - 1.0;
+        mouseUvX = nx;
+        mouseUvY = ny;
+
+        // Check proximity to floating Zero-G Water Orb -> inject liquid ripple!
+        const dx = (nx - ORB_X) * (16.0 / 9.0);
+        const dy = ny - ORB_Y;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.14) {
+          const strength = Math.max(0.0, 1.0 - d / 0.14);
+          orbPulse = Math.min(1.0, Math.max(orbPulse, 0.45 + 0.55 * strength));
+        }
+      }, { passive: true });
+
+      window.addEventListener("mousedown", (e) => {
+        const nx = e.clientX / Math.max(window.innerWidth, 1);
+        const ny = e.clientY / Math.max(window.innerHeight, 1);
+        const d = Math.hypot((nx - ORB_X) * (16.0 / 9.0), ny - ORB_Y);
+        if (d < 0.18) {
+          orbPulse = 1.0;
+          orbPhase = 0.0;
+        } else {
+          clickWave = 1.0;
+        }
+      }, { passive: true });
+
+      window.addEventListener("mouseleave", () => {
+        targetX = 0.0;
+        targetY = 0.0;
+      }, { passive: true });
+
+      // Expose clean QA/preview helper hooks (zero impact in Wallpaper Engine)
+      window.__AIRLOCK_DEBUG = {
+        setState({ mx, my, orb, bass, mid, high, level, peak, freq, clock, mood }) {
+          if (mx !== undefined) targetX = mx;
+          if (my !== undefined) targetY = my;
+          if (orb !== undefined) { orbPulse = orb; orbPhase = 0.6; }
+          if (bass !== undefined) rawBass = bass;
+          if (mid !== undefined) rawMid = mid;
+          if (high !== undefined) rawHigh = high;
+          if (level !== undefined) rawLevel = level;
+          if (peak !== undefined) smPeak = peak;
+          if (freq !== undefined) { rawFreqNorm = freq; smFreqNorm = freq; }
+          if (clock !== undefined) { cfg.showClock = clock; applyClockUI(); }
+          if (mood !== undefined) cfg.colorMood = mood;
+        },
+        getInfo: () => ({ bgReady, vidW: vidBg.videoWidth, vidH: vidBg.videoHeight, paused: vidBg.paused, t: vidBg.currentTime }),
+      };
+
+      // Optional URL query preview mode (?demo_vu=0.78&demo_freq=0.82) for visual QA screenshots without JS eval!
+      const qParams = new URLSearchParams(window.location.search);
+      const demoVu   = qParams.has("demo_vu")   ? parseFloat(qParams.get("demo_vu"))   : null;
+      const demoFreq = qParams.has("demo_freq") ? parseFloat(qParams.get("demo_freq")) : null;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      vidBg.play().catch(() => {});
+
+      const tStart = performance.now();
+      let lastNow = tStart;
+      let lastBgTime = -1;
+
+      function frame(now) {
+        resize();
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+        lastNow = now;
+        const elapsed = (now - tStart) * 0.001;
+
+        if (vidBg.readyState >= 2 && vidBg.currentTime !== lastBgTime) {
+          bgReady = true;
+          lastBgTime = vidBg.currentTime;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, bgTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vidBg);
+        }
+
+        const bx = cfg.idleBreath ? Math.sin(elapsed * 0.42) * 0.13 : 0.0;
+        const by = cfg.idleBreath ? Math.cos(elapsed * 0.31) * 0.09 : 0.0;
+        const tx = Math.max(-1.0, Math.min(1.0, targetX * cfg.sensitivity + bx));
+        const ty = Math.max(-1.0, Math.min(1.0, targetY * cfg.sensitivity + by));
+
+        curX += (tx - curX) * cfg.smoothing;
+        curY += (ty - curY) * cfg.smoothing;
+
+        // Smooth audio attack/release envelopes + VU loudness + Peak-Hold + Spectral Centroid
+        const aGain = cfg.audioReactive ? (cfg.audioSens * 2.2) : 0.0;
+        let tb = Math.min(1.4, rawBass * aGain);
+        let tm = Math.min(1.4, rawMid  * aGain);
+        let th = Math.min(1.4, rawHigh * aGain);
+        // Log-compressed real-time loudness [0..1] for curved glass tick VU meter
+        let tLv = cfg.audioReactive
+          ? Math.min(1.0, Math.log1p(rawLevel * cfg.audioSens * 16.0) / Math.log1p(6.0))
+          : 0.0;
+        let tFq = rawFreqNorm;
+
+        // If opened with URL QA query (?demo_vu=...&demo_freq=...), inject deterministic test state
+        if (demoVu !== null) {
+          tLv = Math.max(0.0, Math.min(1.0, demoVu));
+          tFq = demoFreq !== null ? Math.max(0.0, Math.min(1.0, demoFreq)) : 0.5;
+          tb = (1.0 - tFq) * tLv * 1.1;
+          tm = (1.0 - Math.abs(tFq - 0.5) * 1.6) * tLv * 0.9;
+          th = tFq * tLv * 1.1;
+        }
+
+        smBass += (tb - smBass) * (tb > smBass ? 0.34 : 0.11);
+        smMid  += (tm - smMid)  * (tm > smMid  ? 0.28 : 0.09);
+        smHigh += (th - smHigh) * (th > smHigh ? 0.35 : 0.12);
+
+        // Fast VU rise, natural aerospace gauge fall + lingering peak-hold pip
+        smLevel += (tLv - smLevel) * (tLv > smLevel ? 0.38 : 0.12);
+        if (smLevel > smPeak) {
+          smPeak = smLevel;
+        } else {
+          smPeak = Math.max(smLevel, smPeak - dt * 0.24);
+        }
+        smFreqNorm += (tFq - smFreqNorm) * 0.14;
+
+        // Decay water orb ripple & click airlock wave smoothly
+        orbPulse *= Math.exp(-dt * 1.45);
+        if (orbPulse < 0.001) orbPulse = 0.0;
+        orbPhase += dt;
+        clickWave = Math.max(0.0, clickWave - dt * 1.15);
+
+        const srcAspect = (vidBg.videoWidth > 0 && vidBg.videoHeight > 0)
+          ? (vidBg.videoWidth / vidBg.videoHeight)
+          : (16.0 / 9.0);
+        const dstAspect = canvas.width / Math.max(canvas.height, 1);
+        let sx = 1.0, sy = 1.0;
+        if (dstAspect > srcAspect) {
+          sy = srcAspect / dstAspect;
+        } else {
+          sx = dstAspect / srcAspect;
+        }
+
+        gl.uniform2f(locs.uCoverScale, sx, sy);
+        gl.uniform2f(locs.uOffset, curX, curY);
+        gl.uniform2f(locs.uMouseUv, mouseUvX, mouseUvY);
+        gl.uniform1f(locs.uParallax, cfg.parallax);
+        gl.uniform1f(locs.uTime, elapsed);
+        gl.uniform1f(locs.uFxAmp, cfg.interactiveFx);
+        gl.uniform3f(locs.uAudio, smBass, smMid, smHigh);
+        gl.uniform3f(locs.uAudioMeta, smLevel, smPeak, smFreqNorm);
+        gl.uniform1f(locs.uOrbPulse, orbPulse);
+        gl.uniform1f(locs.uOrbPhase, orbPhase);
+        gl.uniform1f(locs.uClickWave, clickWave);
+        gl.uniform1i(locs.uColorMood, cfg.colorMood);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

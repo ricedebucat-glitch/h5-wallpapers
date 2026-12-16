@@ -1,0 +1,116 @@
+{
+  "contentrating": "Everyone",
+  "description": "Antigravity · Gemini G-01 — Orbital Airlock Glass Cabin | Native 4K 60fps Seamless Loop + Zero-Tear Rigid 3D Parallax + Interactive Zero-G Water Orb Ripples + Pivoting Panavision Lens Ghosts + Physical Audio-Reactive Airlock Optics + Toggleable Orbital Clock",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_clock": {
+        "index": 0,
+        "order": 100,
+        "text": "显示轨道遥测时钟 (Orbital Clock)",
+        "type": "bool",
+        "value": true
+      },
+      "clock_position": {
+        "index": 1,
+        "order": 101,
+        "options": [
+          { "label": "左上角暗区 (Top-Left · Recommended)", "value": "tl" },
+          { "label": "右下角暗区 (Bottom-Right)", "value": "br" },
+          { "label": "右上角 (Top-Right)", "value": "tr" }
+        ],
+        "text": "时钟位置 (Clock Position)",
+        "type": "combo",
+        "value": "tl"
+      },
+      "parallax_amount": {
+        "index": 2,
+        "order": 102,
+        "text": "全画面 3D 视差强度 (3D Parallax)",
+        "type": "slider",
+        "value": 48,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "interactive_fx": {
+        "index": 3,
+        "order": 103,
+        "text": "交互光学叠层强度 (Lens Ghost & Water Orb)",
+        "type": "slider",
+        "value": 65,
+        "min": 0,
+        "max": 120,
+        "editable": true
+      },
+      "audio_reactive": {
+        "index": 4,
+        "order": 104,
+        "text": "物理音频联动：水球频率共振 + 玻璃刻度响度表 (Orb Freq + Tick VU)",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "index": 5,
+        "order": 105,
+        "text": "音频联动灵敏度 (Audio Sensitivity)",
+        "type": "slider",
+        "value": 65,
+        "min": 0,
+        "max": 150,
+        "editable": true
+      },
+      "color_mood": {
+        "index": 6,
+        "order": 106,
+        "options": [
+          { "label": "正典轨道日出 (Canonical Gold/Blue)", "value": "0" },
+          { "label": "深空冷冰态 (Deep-Space Ice)", "value": "1" },
+          { "label": "晨昏暖金态 (Golden Terminator)", "value": "2" }
+        ],
+        "text": "轨道光影色温 (Color Mood)",
+        "type": "combo",
+        "value": "0"
+      },
+      "mouse_sensitivity": {
+        "index": 7,
+        "order": 107,
+        "text": "鼠标灵敏度 (Mouse Sensitivity)",
+        "type": "slider",
+        "value": 72,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "smoothing": {
+        "index": 8,
+        "order": 108,
+        "text": "镜头阻尼顺滑度 (Smoothing)",
+        "type": "slider",
+        "value": 7,
+        "min": 2,
+        "max": 30,
+        "editable": true
+      },
+      "idle_breath": {
+        "index": 9,
+        "order": 109,
+        "text": "零重力镜头微幅呼吸 (Idle Breath)",
+        "type": "bool",
+        "value": true
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "4K",
+    "60fps",
+    "Audio Responsive",
+    "Interactive"
+  ],
+  "title": "Antigravity · Gemini G-01 — Orbital Airlock (4K 60fps WebGL2)",
+  "type": "web",
+  "version": 1
+}
