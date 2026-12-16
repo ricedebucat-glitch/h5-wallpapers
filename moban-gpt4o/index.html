@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《末班》(Last Bus) · GPT-4o 冬夜候车亭 (4K60)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b111b; user-select: none;
+    }
+    #bgVideo {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      object-fit: cover; display: block; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <video id="bgVideo" src="video/moban_loop_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
+  <audio id="bgm" src="audio/moban_music_144s.ogg" autoplay loop preload="auto"></audio>
+  <script>
+    (() => {
+      const video = document.getElementById('bgVideo');
+      const bgm = document.getElementById('bgm');
+
+      const state = {
+        masterVolume: 0.75,
+        playbackSpeed: 1.00,
+        isPaused: false
+      };
+
+      let currentVol = 0.0;
+      let targetVol = state.masterVolume;
+      let rafId = null;
+
+      bgm.volume = 0.0;
+
+      function stepVolume() {
+        const diff = targetVol - currentVol;
+        if (Math.abs(diff) < 0.004) {
+          currentVol = targetVol;
+          bgm.volume = Math.max(0, Math.min(1, currentVol));
+          rafId = null;
+          if (state.isPaused && currentVol === 0) {
+            bgm.pause();
+          }
+          return;
+        }
+        currentVol += diff * 0.12;
+        bgm.volume = Math.max(0, Math.min(1, currentVol));
+        rafId = requestAnimationFrame(stepVolume);
+      }
+
+      function syncAudio(immediate = false) {
+        targetVol = state.isPaused ? 0.0 : state.masterVolume;
+        if (!state.isPaused && state.masterVolume > 0 && bgm.paused) {
+          bgm.play().catch(() => {});
+        }
+        if (immediate) {
+          currentVol = targetVol;
+          bgm.volume = Math.max(0, Math.min(1, currentVol));
+          if (state.isPaused) bgm.pause();
+          return;
+        }
+        if (!rafId) rafId = requestAnimationFrame(stepVolume);
+      }
+
+      function tryStart() {
+        if (state.isPaused) return;
+        video.play().catch(() => {});
+        bgm.play().then(() => syncAudio(false)).catch(() => {});
+      }
+
+      // Auto-start in Wallpaper Engine CEF; fallback unlock on first interaction in normal desktop browsers
+      tryStart();
+      const unlock = () => {
+        if (!state.isPaused && bgm.paused) {
+          bgm.play().then(() => syncAudio(false)).catch(() => {});
+        }
+      };
+      window.addEventListener('pointerdown', unlock, { passive: true });
+      window.addEventListener('keydown', unlock, { passive: true });
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.mastervolume) {
+            state.masterVolume = Math.max(0, Math.min(1, props.mastervolume.value / 100.0));
+            syncAudio(false);
+          }
+          if (props.playbackspeed) {
+            state.playbackSpeed = Math.max(0.75, Math.min(1.25, props.playbackspeed.value / 100.0));
+            video.playbackRate = state.playbackSpeed;
+          }
+        },
+        setPaused(paused) {
+          state.isPaused = !!paused;
+          if (state.isPaused) {
+            video.pause();
+            syncAudio(false);
+          } else {
+            video.play().catch(() => {});
+            syncAudio(false);
+          }
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

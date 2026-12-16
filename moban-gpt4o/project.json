@@ -1,0 +1,42 @@
+{
+  "contentrating": "Everyone",
+  "description": "《末班》(Last Bus) · GPT-4o 冬夜 23:40 候车亭 4K 60fps 丝滑无缝循环动态壁纸（画面零 UI）。内含 100% 原创人机共创纯器乐配乐《末班》（3 轨毛毡钢琴 ＋ 低音提琴 ＋ 二提琴活体对位 ＋ 冬夜冷空气底噪，ACE Studio 2.2.0 音源渲染，48kHz 透明动态母带）。ACE 音乐完整工程、5 轨手写 MIDI 与全程共创实录已开源：https://github.com/ricedebucat-glitch/ACEproject",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "mastervolume": {
+        "index": 0,
+        "order": 100,
+        "text": "音乐音量 (Music Volume)",
+        "type": "slider",
+        "value": 75,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "playbackspeed": {
+        "index": 1,
+        "order": 101,
+        "text": "画面微雪节奏倍率 (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 75,
+        "max": 125,
+        "editable": true
+      }
+    },
+    "supportsaudioprocessing": false
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Relaxing",
+    "Music",
+    "4K",
+    "60FPS",
+    "Winter"
+  ],
+  "title": "《末班》(Last Bus) · GPT-4o 冬夜候车亭 (4K60 · 原创配乐)",
+  "type": "web",
+  "version": 1
+}
