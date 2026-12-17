@@ -1,0 +1,178 @@
+{
+  "contentrating": "Everyone",
+  "description": "Antigravity · Gemini Titanium (Ti-22) — Confronting the Blackwall | Native 4K 60fps Seamless Loop + High-Contrast Chiaroscuro Dark Grade + Real-Time Motion-Driven Blackwall Data Turbulence + Stochastic Rogue-AI Waist-Seam Micro-Lightning + Bridge-Occluded Blackwall Tidal Wave & Rising Embers + Native Server Canyon Pinpoint LEDs + Zero-Tear Unified 3D Parallax + Audio Reactivity",
+  "file": "index.html",
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "vfx_master": {
+        "index": 0,
+        "order": 100,
+        "text": "启用黑墙 WebGL2 光学与数据特效 (Master VFX)",
+        "type": "bool",
+        "value": true
+      },
+      "abyss_darkness": {
+        "index": 1,
+        "order": 101,
+        "text": "深渊暗部沉降度 (Shadow Depth)",
+        "type": "slider",
+        "value": 46,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "contrast_punch": {
+        "index": 2,
+        "order": 102,
+        "text": "高对比电影明暗张力 (High-Contrast Chiaroscuro)",
+        "type": "slider",
+        "value": 55,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "motion_turbulence": {
+        "index": 3,
+        "order": 103,
+        "text": "动势黑墙暗红数据乱流强度 (Motion Data Turbulence)",
+        "type": "slider",
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "rogue_ai_arc": {
+        "index": 4,
+        "order": 104,
+        "text": "腰带缝隙·黑墙流窜AI细小电弧 (Rogue-AI Micro-Lightning)",
+        "type": "bool",
+        "value": true
+      },
+      "blackwall_scan": {
+        "index": 5,
+        "order": 105,
+        "text": "黑墙百米潮汐光浪与升腾微粒 (Blackwall Tidal Wave & Embers)",
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "server_leds": {
+        "index": 6,
+        "order": 106,
+        "text": "算力崖壁机柜微灯与测距脉冲 (Server LEDs & Rangefinder)",
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "audio_reactive": {
+        "index": 7,
+        "order": 107,
+        "text": "音频联动：黑墙低频涌浪 + 鼓点触发电弧 (Audio Reactive)",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "index": 8,
+        "order": 108,
+        "text": "音频响应灵敏度 (Audio Sensitivity)",
+        "type": "slider",
+        "value": 65,
+        "min": 0,
+        "max": 150,
+        "editable": true
+      },
+      "sandevistan_mode": {
+        "index": 9,
+        "order": 109,
+        "text": "娱乐彩蛋：斯安威斯坦 5秒反色时间迟缓 (Sandevistan Overdrive)",
+        "type": "bool",
+        "value": false
+      },
+      "sandevistan_threshold": {
+        "index": 10,
+        "order": 110,
+        "text": "斯安威斯坦重低音冲击阈值 (Impact Threshold · 越高越难触发)",
+        "type": "slider",
+        "value": 55,
+        "min": 10,
+        "max": 100,
+        "editable": true,
+        "condition": "sandevistan_mode.value == true"
+      },
+      "parallax_amount": {
+        "index": 11,
+        "order": 111,
+        "text": "全画面统一 3D 微视差强度 (Unified 3D Parallax)",
+        "type": "slider",
+        "value": 42,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "idle_breath": {
+        "index": 12,
+        "order": 112,
+        "text": "静谧深渊镜头微幅呼吸 (Idle Camera Breath)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "index": 13,
+        "order": 113,
+        "text": "显示极简 NetWatch 遥测时钟 (Cyber Telemetry Clock)",
+        "type": "bool",
+        "value": false
+      },
+      "clock_position": {
+        "index": 14,
+        "order": 114,
+        "options": [
+          { "label": "左上角暗区 (Top-Left · Recommended)", "value": "tl" },
+          { "label": "左下角暗区 (Bottom-Left)", "value": "bl" },
+          { "label": "右下角 (Bottom-Right)", "value": "br" }
+        ],
+        "text": "时钟位置 (Clock Position)",
+        "type": "combo",
+        "value": "tl"
+      },
+      "mouse_sensitivity": {
+        "index": 15,
+        "order": 115,
+        "text": "鼠标灵敏度 (Mouse Sensitivity)",
+        "type": "slider",
+        "value": 70,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "smoothing": {
+        "index": 16,
+        "order": 116,
+        "text": "镜头阻尼顺滑度 (Smoothing)",
+        "type": "slider",
+        "value": 7,
+        "min": 2,
+        "max": 30,
+        "editable": true
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Cyberpunk",
+    "Sci-Fi",
+    "4K",
+    "60fps",
+    "Audio Responsive",
+    "Interactive"
+  ],
+  "title": "Antigravity · Gemini Ti-22 — Confronting the Blackwall (4K 60fps WebGL2)",
+  "type": "web",
+  "version": 1
+}

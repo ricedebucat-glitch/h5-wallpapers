@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity · Gemini Ti-22 — Confronting the Blackwall (4K 60fps WebGL2)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060a;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    video { display: none; }
+
+    /* Minimal NetWatch / Ti-22 Telemetry Clock (toggleable via WE project.json, default OFF) */
+    #clock-widget {
+      position: fixed;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    #clock-widget.pos-bl { bottom: 4.5vh; left: 3.0vw; text-align: left; }
+    #clock-widget.pos-tl { top: 4.0vh; left: 3.0vw; text-align: left; }
+    #clock-widget.pos-br { bottom: 4.5vh; right: 3.0vw; text-align: right; }
+    #clock-widget.hidden { opacity: 0; visibility: hidden; }
+
+    .clock-tag {
+      font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+      font-size: clamp(10px, 0.70vw, 13px);
+      letter-spacing: 0.24em;
+      color: rgba(255, 78, 96, 0.78);
+      margin-bottom: 6px;
+      text-shadow: 0 1px 8px rgba(3, 5, 10, 0.90);
+    }
+    .clock-time {
+      font-family: "Segoe UI Light", "Segoe UI Semilight", "Segoe UI", system-ui, sans-serif;
+      font-weight: 300;
+      font-size: clamp(40px, 3.9vw, 78px);
+      line-height: 1.0;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(235, 240, 250, 0.93);
+      text-shadow:
+        0 0 16px rgba(170, 198, 255, 0.28),
+        0 0 28px rgba(255, 42, 68, 0.14),
+        0 2px 10px rgba(3, 5, 10, 0.85);
+    }
+    .clock-colon {
+      display: inline-block;
+      margin: 0 0.02em;
+      transform: translateY(-0.05em);
+      transition: opacity 0.22s ease;
+    }
+    .clock-divider {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 9px 0 7px 0;
+    }
+    #clock-widget.pos-bl .clock-divider,
+    #clock-widget.pos-tl .clock-divider {
+      justify-content: flex-start;
+      flex-direction: row-reverse;
+    }
+    #clock-widget.pos-br .clock-divider {
+      justify-content: flex-end;
+    }
+    .clock-line {
+      width: clamp(118px, 10.2vw, 200px);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255, 58, 78, 0.0), rgba(255, 58, 78, 0.55) 60%, rgba(255, 92, 108, 0.92));
+      box-shadow: 0 0 8px rgba(255, 52, 74, 0.35);
+    }
+    #clock-widget.pos-bl .clock-line,
+    #clock-widget.pos-tl .clock-line {
+      background: linear-gradient(270deg, rgba(255, 58, 78, 0.0), rgba(255, 58, 78, 0.55) 60%, rgba(255, 92, 108, 0.92));
+    }
+    .clock-pip {
+      width: 5px;
+      height: 5px;
+      background: #FF3B52;
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px rgba(255, 59, 82, 0.90);
+    }
+    .clock-date {
+      font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+      font-size: clamp(11px, 0.82vw, 16px);
+      letter-spacing: 0.18em;
+      color: rgba(210, 222, 240, 0.80);
+      text-shadow: 0 1px 6px rgba(3, 5, 10, 0.88);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <video id="vidBg" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+
+  <div id="clock-widget" class="pos-tl hidden">
+    <div class="clock-tag">TI-22 // BLACKWALL PERIMETER</div>
+    <div class="clock-time"><span id="clk-hh">00</span><span class="clock-colon" id="clk-sep">:</span><span id="clk-mm">00</span></div>
+    <div class="clock-divider">
+      <div class="clock-line"></div>
+      <div class="clock-pip"></div>
+    </div>
+    <div class="clock-date" id="clk-date">2026.12.17 // THU</div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gl");
+      const vidBg = document.getElementById("vidBg");
+      const clockWidget = document.getElementById("clock-widget");
+      const clkHH = document.getElementById("clk-hh");
+      const clkMM = document.getElementById("clk-mm");
+      const clkSep = document.getElementById("clk-sep");
+      const clkDate = document.getElementById("clk-date");
+
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+
+      if (!gl) {
+        document.body.innerHTML = "<p style='color:#fff;padding:24px;font-family:sans-serif'>WebGL2 not supported</p>";
+        return;
+      }
+
+      // Optional URL query overrides for local QA / promo showcase recording
+      const qs = new URLSearchParams(window.location.search);
+
+      const cfg = {
+        vfxMaster: qs.get("vfx") !== "0",
+        abyssDarkness: qs.has("dark") ? parseFloat(qs.get("dark")) : 0.46,
+        contrastPunch: qs.has("contrast") ? parseFloat(qs.get("contrast")) : 0.55,
+        motionTurbulence: qs.has("turbulence") ? parseFloat(qs.get("turbulence")) : 0.0,
+        rogueAiArc: qs.get("arc") !== "0",
+        blackwallScan: qs.has("scan") ? parseFloat(qs.get("scan")) : 0.60,
+        serverLeds: qs.has("leds") ? parseFloat(qs.get("leds")) : 0.60,
+        audioReactive: qs.get("audio") !== "0",
+        audioSens: 0.65,
+        sandevistanMode: qs.get("sandy") === "1",
+        sandevistanThresh: qs.has("sandyThresh") ? parseFloat(qs.get("sandyThresh")) : 0.55,
+        sandyForcePhase: qs.has("sandyPhase") ? parseFloat(qs.get("sandyPhase")) : -1.0,
+        parallax: qs.has("parallax") ? parseFloat(qs.get("parallax")) : 0.42,
+        idleBreath: true,
+        showClock: qs.get("clock") === "1",
+        clockPos: qs.get("clockPos") || "tl",
+        sensitivity: 0.70,
+        smoothing: 0.07,
+        forceArc: qs.get("forceArc") === "1",
+        demoAudio: qs.get("demoAudio") === "1",
+      };
+
+      function applyClockUI() {
+        clockWidget.classList.toggle("hidden", !cfg.showClock);
+        clockWidget.classList.remove("pos-bl", "pos-tl", "pos-br");
+        clockWidget.classList.add("pos-" + (cfg.clockPos || "bl"));
+      }
+      applyClockUI();
+
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.vfx_master) cfg.vfxMaster = Boolean(props.vfx_master.value);
+          if (props.abyss_darkness) cfg.abyssDarkness = props.abyss_darkness.value / 100.0;
+          if (props.contrast_punch) cfg.contrastPunch = props.contrast_punch.value / 100.0;
+          if (props.motion_turbulence) cfg.motionTurbulence = props.motion_turbulence.value / 100.0;
+          if (props.rogue_ai_arc) cfg.rogueAiArc = Boolean(props.rogue_ai_arc.value);
+          if (props.blackwall_scan) cfg.blackwallScan = props.blackwall_scan.value / 100.0;
+          if (props.server_leds) cfg.serverLeds = props.server_leds.value / 100.0;
+          if (props.audio_reactive) cfg.audioReactive = Boolean(props.audio_reactive.value);
+          if (props.audio_sensitivity) cfg.audioSens = props.audio_sensitivity.value / 100.0;
+          if (props.sandevistan_mode) {
+            cfg.sandevistanMode = Boolean(props.sandevistan_mode.value);
+            if (!cfg.sandevistanMode) {
+              sandyActive = false;
+              sandyElapsed = 0.0;
+              if (vidBg.playbackRate !== 1.0) vidBg.playbackRate = 1.0;
+            }
+          }
+          if (props.sandevistan_threshold) cfg.sandevistanThresh = props.sandevistan_threshold.value / 100.0;
+          if (props.parallax_amount) cfg.parallax = props.parallax_amount.value / 100.0;
+          if (props.idle_breath) cfg.idleBreath = Boolean(props.idle_breath.value);
+          if (props.show_clock) {
+            cfg.showClock = Boolean(props.show_clock.value);
+            applyClockUI();
+          }
+          if (props.clock_position) {
+            cfg.clockPos = String(props.clock_position.value || "bl");
+            applyClockUI();
+          }
+          if (props.mouse_sensitivity) cfg.sensitivity = props.mouse_sensitivity.value / 100.0;
+          if (props.smoothing) cfg.smoothing = props.smoothing.value / 100.0;
+        },
+        setPaused(isPaused) {
+          if (isPaused) vidBg.pause();
+          else vidBg.play().catch(() => {});
+        },
+      };
+
+      // Real-time Wallpaper Engine Audio Spectrum Listener
+      let rawBass = 0.0, rawMid = 0.0, rawHigh = 0.0;
+      let smBass = 0.0, smMid = 0.0, smHigh = 0.0;
+      let prevBass = 0.0, audioArcTrigger = 0.0;
+
+      function handleAudioArray(arr) {
+        if (!arr || arr.length < 64) return;
+        const half = Math.min(64, Math.floor(arr.length / 2));
+        let b = 0, m = 0, h = 0;
+        for (let i = 0; i < half; i++) {
+          const v = 0.5 * ((arr[i] || 0) + (arr[i + half] || 0));
+          if (i < 6) b += v;
+          else if (i >= 8 && i < 28) m += v;
+          else if (i >= 32 && i < 58) h += v;
+        }
+        rawBass = Math.max(0.0, (b / 6.0) - 0.014);
+        rawMid  = Math.max(0.0, (m / 20.0) - 0.010);
+        rawHigh = Math.max(0.0, (h / 26.0) - 0.008);
+      }
+      if (window.wallpaperRegisterAudioListener) {
+        window.wallpaperRegisterAudioListener(handleAudioArray);
+      }
+
+      // Clock Updater
+      const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      function updateClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const yr = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const da = String(d.getDate()).padStart(2, "0");
+        clkHH.textContent = hh;
+        clkMM.textContent = mm;
+        clkSep.style.opacity = (d.getSeconds() % 2 === 0) ? "0.95" : "0.35";
+        clkDate.textContent = `${yr}.${mo}.${da} // ${WEEKDAYS[d.getDay()]}`;
+      }
+      updateClock();
+      setInterval(updateClock, 500);
+
+      // Mouse Tracking (normalized [-1, 1])
+      let targetMX = 0.0, targetMY = 0.0;
+      let smMX = 0.0, smMY = 0.0;
+      window.addEventListener("mousemove", (e) => {
+        targetMX = (e.clientX / Math.max(1, window.innerWidth)) * 2.0 - 1.0;
+        targetMY = (e.clientY / Math.max(1, window.innerHeight)) * 2.0 - 1.0;
+      }, { passive: true });
+      window.addEventListener("mouseleave", () => {
+        targetMX = 0.0;
+        targetMY = 0.0;
+      });
+
+      // Shader Helpers
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error("Shader compile error:\n" + gl.getShaderInfoLog(s));
+        }
+        return s;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        const p = gl.createProgram();
+        gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          throw new Error("Program link error:\n" + gl.getProgramInfoLog(p));
+        }
+        return p;
+      }
+
+      const VS = `#version 300 es
+      precision highp float;
+      const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+      out vec2 vUv;
+      void main() {
+        vec2 p = POS[gl_VertexID];
+        vUv = p * 0.5 + 0.5;
+        gl_Position = vec4(p, 0.0, 1.0);
+      }`;
+
+      // Pass 1A: Downsample & copy current video frame into low-res prev-frame buffer
+      const FS_COPY = `#version 300 es
+      precision highp float;
+      uniform sampler2D uSrc;
+      in vec2 vUv;
+      out vec4 fragColor;
+      void main() {
+        fragColor = texture(uSrc, vec2(vUv.x, 1.0 - vUv.y));
+      }`;
+
+      // Pass 1B: Real-Time Temporal Motion Momentum FBO (smooth exponential decay of live frame diff)
+      const FS_MOTION = `#version 300 es
+      precision highp float;
+      uniform sampler2D uCurr;
+      uniform sampler2D uPrev;
+      uniform sampler2D uMomPrev;
+      uniform float uHasPrev;
+      uniform float uDecay;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      void main() {
+        vec2 suv = vec2(vUv.x, 1.0 - vUv.y);
+        vec3 curr = texture(uCurr, suv).rgb;
+        vec3 prev = texture(uPrev, vUv).rgb;
+        vec2 momPrev = texture(uMomPrev, vUv).rg;
+
+        // 5-tap spatial blur on difference to suppress compression noise while tracking real flow
+        vec2 px = vec2(1.0 / 480.0, 1.0 / 270.0);
+        float d0 = length(curr - prev);
+        float d1 = length(texture(uCurr, suv + vec2(px.x, 0.0)).rgb - texture(uPrev, vUv + vec2(px.x, 0.0)).rgb);
+        float d2 = length(texture(uCurr, suv - vec2(px.x, 0.0)).rgb - texture(uPrev, vUv - vec2(px.x, 0.0)).rgb);
+        float d3 = length(texture(uCurr, suv + vec2(0.0, px.y)).rgb - texture(uPrev, vUv + vec2(0.0, px.y)).rgb);
+        float d4 = length(texture(uCurr, suv - vec2(0.0, px.y)).rgb - texture(uPrev, vUv - vec2(0.0, px.y)).rgb);
+        float d = (d0 * 2.0 + d1 + d2 + d3 + d4) / 6.0;
+
+        // Suppress tiny VP9 codec jitter (<0.022), ramp cleanly on real hair/coat/rail/mist flow
+        float rawMom = smoothstep(0.022, 0.145, d) * uHasPrev;
+
+        // Fast rise, smooth fluid momentum tail (R = fluid momentum, G = sharp transient edge)
+        float fluid = max(rawMom * 0.92 + momPrev.r * 0.20, momPrev.r * uDecay);
+        float sharp = max(rawMom, momPrev.g * 0.72);
+        fragColor = vec4(clamp(fluid, 0.0, 1.0), clamp(sharp, 0.0, 1.0), 0.0, 1.0);
+      }`;
+
+      // Pass 2: Main 4K60 WebGL2 Blackwall Compositor & Optical VFX Shader
+      const FS_MAIN = `#version 300 es
+      precision highp float;
+
+      uniform sampler2D uVideo;
+      uniform sampler2D uMask;
+      uniform sampler2D uMotion;
+      uniform vec2  uRes;
+      uniform float uTime;
+      uniform vec2  uMouse;
+      uniform float uParallax;
+      uniform float uIdleBreath;
+      uniform float uVfxMaster;
+      uniform float uTurbulence;
+      uniform float uRogueArc;
+      uniform float uBlackwallScan;
+      uniform float uServerLeds;
+      uniform float uAudioBass;
+      uniform float uAudioMid;
+      uniform float uAudioHigh;
+      uniform float uArcBurst;
+      uniform float uArcSeed;
+      uniform float uAbyssDark;
+      uniform float uContrastPunch;
+      uniform float uSandyPhase; // <0: inactive; [0.0 .. 5.0]: Sandevistan Impact -> Inverted Slow-Mo -> Reverse Blade Cut
+      uniform float uWaveBins[32];
+
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      float sampleWave(float hNorm) {
+        float x = clamp(hNorm, 0.0, 1.0) * 31.0;
+        int i0 = int(floor(x));
+        int i1 = min(31, i0 + 1);
+        float f = fract(x);
+        float u = f * f * (3.0 - 2.0 * f);
+        return mix(uWaveBins[i0], uWaveBins[i1], u);
+      }
+
+      float hash11(float p) {
+        p = fract(p * 0.1031);
+        p *= p + 33.33;
+        p *= p + p;
+        return fract(p);
+      }
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise1(float x) {
+        float i = floor(x);
+        float f = fract(x);
+        float u = f * f * (3.0 - 2.0 * f);
+        return mix(hash11(i), hash11(i + 1.0), u);
+      }
+
+      vec2 coverUv(vec2 uv, vec2 res, float vidAspect) {
+        float screenAspect = res.x / max(1.0, res.y);
+        vec2 c = uv - 0.5;
+        if (screenAspect > vidAspect) {
+          c.y *= vidAspect / screenAspect;
+        } else {
+          c.x *= screenAspect / vidAspect;
+        }
+        return c + 0.5;
+      }
+
+      // Unified zero-tear rigid 3D subtle parallax transform (shared by video, masks & motion field)
+      vec2 parallaxUv(vec2 uv) {
+        float p = uParallax;
+        vec2 breath = uIdleBreath > 0.5
+          ? vec2(sin(uTime * 0.38) * 0.0022, cos(uTime * 0.27) * 0.0016)
+          : vec2(0.0);
+        vec2 m = uMouse * p * 0.0145 + breath;
+        float zoom = 1.0 + p * 0.032 + (uIdleBreath > 0.5 ? 0.004 : 0.0);
+        if (uSandyPhase >= 0.0) {
+          float sKick = (1.0 - smoothstep(0.0, 0.16, uSandyPhase)) * 0.042;
+          float sHold = smoothstep(0.0, 0.14, uSandyPhase) * (1.0 - smoothstep(4.60, 4.98, uSandyPhase)) * 0.022;
+          zoom += sKick + sHold;
+        }
+        vec2 c = (uv - 0.5) / zoom;
+        // Subtle 3D tilt keystone
+        float tilt = 1.0 + c.x * uMouse.x * p * 0.018 + c.y * uMouse.y * p * 0.012;
+        vec2 outUv = c * tilt + 0.5 + m;
+        return clamp(outUv, 0.001, 0.999);
+      }
+
+      void main() {
+        vec2 baseUv = coverUv(vUv, uRes, 16.0 / 9.0);
+        vec2 uv = parallaxUv(baseUv);
+        // Flip Y for HTML video / image top-left origin
+        vec2 texUv = vec2(uv.x, 1.0 - uv.y);
+
+        vec4 mask = texture(uMask, texUv);
+        // Mask channels:
+        // R = Blackwall crimson scanline cliff (carved cleanly BEHIND steel bridges!)
+        // G = Native dark-canyon server pinpoint LEDs + mid-canyon dotted red rangefinder
+        // B = User-annotated back waist-belt crimson seam (rogue-AI micro-lightning)
+        // A = Motion-driven subtle Blackwall data turbulence eligibility (protects hairpin & Ti-22)
+
+        vec2 motSample = texture(uMotion, uv).rg;
+        float momFluid = motSample.r;
+        float momSharp = motSample.g;
+
+        // ----------------------------------------------------------------------
+        // 1. BASE SAMPLE + SUBTLE MOTION-DRIVEN BLACKWALL DATA TURBULENCE
+        //    ("把热力图的动势做成稍微叠一层红色黑墙数据乱流/数据错乱效果，但是不能明显")
+        // ----------------------------------------------------------------------
+        float turbStrength = uVfxMaster * uTurbulence * mask.a;
+        float liveMom = smoothstep(0.07, 0.72, momFluid) * turbStrength;
+
+        // Quantized horizontal micro-scan bands for authentic Cyberpunk 2077 data corruption
+        float bandY = floor(texUv.y * 270.0);
+        float tQuant = floor(uTime * 18.0);
+        float bandRand = hash21(vec2(bandY, tQuant));
+        float fineRand = hash21(vec2(floor(texUv.x * 240.0), bandY + tQuant * 7.0));
+
+        // Intermittent horizontal micro-glitch shear strictly riding live motion momentum
+        float glitchGate = smoothstep(0.76, 0.97, bandRand) * liveMom;
+        float microShift = (bandRand - 0.5) * 0.0042 * glitchGate * (1.0 + uAudioBass * 0.65);
+
+        // Subtle smooth heat-haze micro-refraction strictly inside the deep red monolith core (zero glitch!)
+        vec2 finalUv = texUv;
+        if (mask.r > 0.05 && uVfxMaster > 0.5 && uBlackwallScan > 0.01) {
+          float hazeX = sin(texUv.y * 52.0 - uTime * 2.2) * 0.00038 * mask.r * uBlackwallScan;
+          vec2 hazeUv = vec2(clamp(texUv.x + hazeX, 0.001, 0.999), texUv.y);
+          // Only apply refraction where destination also stays behind the steel bridges
+          if (texture(uMask, hazeUv).r > 0.15) {
+            finalUv = hazeUv;
+          }
+        }
+
+        vec3 col = texture(uVideo, finalUv).rgb;
+
+        // Apply ultra-restrained red-channel micro-split & dark-crimson data turbulence on motion field
+        if (liveMom > 0.004) {
+          float rSplit = texture(uVideo, vec2(clamp(finalUv.x + microShift + 0.0012 * liveMom, 0.001, 0.999), finalUv.y)).r;
+          float bSplit = texture(uVideo, vec2(clamp(finalUv.x - microShift * 0.6, 0.001, 0.999), finalUv.y)).b;
+          // Hairline horizontal crimson-black data interference streaks (very restrained!)
+          float scanMicro = 0.5 + 0.5 * sin(texUv.y * 920.0 + uTime * 22.0 + bandRand * 6.28);
+          float dataFleck = smoothstep(0.955, 0.995, fineRand) * (0.45 + 0.55 * momSharp);
+          float voidCut = smoothstep(0.94, 0.99, hash21(vec2(floor(texUv.x * 160.0), bandY + tQuant * 13.0))) * glitchGate;
+
+          // Whisper-subtle RGB micro-split (keeps 92%+ natural video intact!)
+          vec3 splitCol = vec3(mix(col.r, rSplit, 0.34 * liveMom), col.g * (1.0 - 0.06 * glitchGate), mix(col.b, bSplit, 0.18 * liveMom));
+          // Subtle pitch-black Blackwall micro-dropout on peak glitch bands
+          splitCol *= (1.0 - 0.24 * voidCut);
+          // Delicate dark-crimson data turbulence veil clinging to moving edges (never loud or neon!)
+          vec3 crimsonTurbulence = vec3(0.92, 0.05, 0.13) * (
+            liveMom * scanMicro * 0.068 +
+            glitchGate * 0.085 +
+            dataFleck * liveMom * 0.24
+          ) * (1.0 + uAudioBass * 0.45 + uAudioHigh * 0.30);
+
+          col = splitCol + crimsonTurbulence;
+        }
+
+        // ----------------------------------------------------------------------
+        // 2. BLACKWALL MONOLITH — SMOOTH UPWARD TIDAL WAVE + RISING 1PX DATA EMBERS (Option C)
+        //    (Zero cheap TV glitch! Physically occluded behind both crossing steel bridges!)
+        // ----------------------------------------------------------------------
+        if (mask.r > 0.01 && uVfxMaster > 0.5 && uBlackwallScan > 0.01) {
+          float sAmt = uBlackwallScan * mask.r;
+          // Normalized height up the 500m Blackwall cliff: 0.0 = canyon floor base, 1.0 = sky chasm top
+          float hNorm = clamp((0.665 - texUv.y) / 0.665, 0.0, 1.0);
+          float heightAtten = mix(1.0, 0.42, smoothstep(0.15, 0.98, hNorm));
+
+          // (A) Slow majestic upward tidal energy wave + real-time audio bass propagation from canyon floor!
+          float tidalWave = sampleWave(hNorm);
+          // Second ultra-slow ambient harmonic breathing gently across the architectural louver strata
+          float slowTide = pow(0.5 + 0.5 * sin(hNorm * 6.28318 * 1.15 - uTime * 0.85), 2.4);
+          // Preserve & gently accentuate native horizontal louver ribs already painted in the artwork
+          float ribLuma = smoothstep(0.28, 0.72, col.r);
+          float combinedWave = (slowTide * 0.48 + tidalWave * 0.92) * heightAtten;
+
+          // Deep cinematic crimson-ember radiance warming slightly to rose-white only at wave crests
+          vec3 waveCol = mix(vec3(0.96, 0.05, 0.12), vec3(1.0, 0.28, 0.32), clamp(combinedWave * 0.55, 0.0, 1.0));
+          col += waveCol * sAmt * (0.055 + 0.21 * combinedWave) * (0.45 + 0.55 * ribLuma);
+
+          // (B) Delicate 1px pinpoint rising crimson/silver data embers drifting vertically behind the steel bridges!
+          float emberGlow = 0.0;
+          float emberWhite = 0.0;
+          for (int i = 0; i < 26; i++) {
+            float fi = float(i);
+            float colRand = hash11(fi * 17.31 + 2.7);
+            float spd = 0.032 + hash11(fi * 9.47 + 0.9) * 0.055;
+            // Smooth vertical ascent from canyon floor (y=0.66) upward toward sky top (y=0.02)
+            float phase = fract(hash11(fi * 31.13 + 5.1) + uTime * spd);
+            float ey = mix(0.665, 0.015, phase);
+            // Narrow chasm X band tapering naturally with perspective (wider near top, narrower at base)
+            float xCenter = mix(0.312, 0.348, phase);
+            float xHalfW  = mix(0.022, 0.044, phase);
+            float sway = sin(uTime * (0.7 + hash11(fi * 5.3) * 1.1) + fi * 4.2) * 0.0032;
+            float ex = xCenter + (colRand - 0.5) * 2.0 * xHalfW + sway;
+
+            vec2 dPx = (texUv - vec2(ex, ey)) * vec2(1920.0, 1080.0);
+            // Slightly vertically elongated 1.2px pinpoint ember with delicate rising trail
+            float dCore = length(dPx * vec2(1.0, 0.58));
+            float sz = 1.05 + hash11(fi * 11.9) * 1.05;
+            float lifeFade = smoothstep(0.0, 0.14, phase) * smoothstep(1.0, 0.78, phase);
+            float shimmer = 0.55 + 0.45 * sin(uTime * (2.0 + hash11(fi * 7.1) * 3.0) + fi * 3.7);
+            float dotVal = exp(-dCore * dCore / (sz * sz)) * lifeFade * shimmer;
+
+            if (hash11(fi * 23.1) > 0.72) {
+              emberWhite += dotVal;
+            } else {
+              emberGlow += dotVal;
+            }
+          }
+          float emberBoost = 0.85 + 0.55 * uAudioMid + 0.75 * uAudioHigh;
+          float emberMask = smoothstep(0.10, 0.45, mask.r) * uBlackwallScan;
+          col += (vec3(1.0, 0.12, 0.20) * emberGlow * 0.82 + vec3(1.0, 0.80, 0.84) * emberWhite * 0.78) * emberMask * emberBoost;
+        }
+
+        // ----------------------------------------------------------------------
+        // 3. NATIVE SERVER-CANYON PINPOINT LEDs + MID-CANYON DOTTED RED RANGEFINDER (mask.g)
+        // ----------------------------------------------------------------------
+        if (mask.g > 0.01 && uVfxMaster > 0.5 && uServerLeds > 0.01) {
+          vec2 cell = floor(texUv * vec2(260.0, 146.0));
+          float ph = hash21(cell) * 6.28318;
+          float spd = 0.7 + hash21(cell + 19.7) * 2.4;
+          float twinkle = pow(0.5 + 0.5 * sin(uTime * spd + ph), 3.5);
+
+          // Traveling telemetry pulse along the exact left-to-center red rangefinder line (0,294)->(555,405)
+          float yLine = mix(294.0 / 1080.0, 405.0 / 1080.0, clamp(texUv.x / (555.0 / 1920.0), 0.0, 1.0));
+          float onLine = smoothstep(0.016, 0.003, abs(texUv.y - yLine)) * step(texUv.x, 565.0 / 1920.0);
+          float linePulse = pow(0.5 + 0.5 * sin(texUv.x * 48.0 - uTime * 3.8), 6.0);
+
+          // Preserve each native LED's own color (cool white vs crimson!)
+          vec3 ledTint = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.10, 0.16), smoothstep(0.05, 0.22, col.r - 0.5 * (col.g + col.b)));
+          float audioSpark = 1.0 + uAudioMid * 0.65 + uAudioHigh * 0.90;
+          col += ledTint * mask.g * uServerLeds * (0.24 * twinkle + 0.55 * onLine * linePulse) * audioSpark;
+        }
+
+        // ----------------------------------------------------------------------
+        // 4. BACK WAIST-BELT ROGUE-AI BLACKWALL MICRO-LIGHTNING (mask.b — User Image 0!)
+        //    ("这里我想加点黑墙流窜AI的细小数据闪电，偶尔闪一闪")
+        // ----------------------------------------------------------------------
+        if (mask.b > 0.01 && uVfxMaster > 0.5 && uRogueArc > 0.5 && uArcBurst > 0.01) {
+          // Local coordinate frame along the diagonal waist belt: A=(1194,566) -> B=(1322,656)
+          vec2 pPx = texUv * vec2(1920.0, 1080.0);
+          vec2 aPx = vec2(1194.0, 566.0);
+          vec2 bPx = vec2(1322.0, 656.0);
+          vec2 ab = bPx - aPx;
+          float abLen = length(ab);
+          vec2 tDir = ab / abLen;
+          vec2 nDir = vec2(-tDir.y, tDir.x);
+
+          vec2 rel = pPx - aPx;
+          float s = dot(rel, tDir) / abLen; // [0..1] along waist seam
+          float n = dot(rel, nDir);         // perpendicular pixel distance
+
+          if (s > -0.08 && s < 1.08 && abs(n) < 28.0) {
+            float segFade = smoothstep(-0.05, 0.12, s) * smoothstep(1.05, 0.85, s);
+            // Jagged 3-octave high-frequency erratic fractal lightning offset
+            float seedT = uArcSeed * 17.3;
+            float j1 = (noise1(s * 9.0 + seedT) - 0.5) * 11.5;
+            float j2 = (noise1(s * 23.0 + seedT * 2.3) - 0.5) * 5.2;
+            float j3 = (noise1(s * 54.0 + seedT * 5.1) - 0.5) * 2.0;
+            float arcCenter = j1 + j2 + j3;
+
+            // Secondary subtle branch flickering along upper half of belt
+            float bCenter = arcCenter + (noise1(s * 16.0 + seedT * 3.7) - 0.5) * 9.0;
+            float bMask = smoothstep(0.25, 0.45, s) * smoothstep(0.88, 0.62, s) * step(0.45, hash11(uArcSeed * 3.1));
+
+            float dMain = abs(n - arcCenter);
+            float dBranch = abs(n - bCenter);
+
+            // Razor-thin 1.1px hot core + tight crimson aura + Blackwall pitch-black glitch bite!
+            float core = exp(-dMain * dMain * 0.72) + 0.55 * bMask * exp(-dBranch * dBranch * 0.95);
+            float halo = exp(-dMain * 0.24) * 0.42 + 0.22 * bMask * exp(-dBranch * 0.30);
+
+            // Pitch-black rogue-AI digital shadow offset 2px beside the arc (classic 2077 Blackwall signature!)
+            float blackBite = exp(-pow(abs(n - arcCenter - 2.4), 2.0) * 0.45) * mask.b * uArcBurst * segFade;
+            col *= (1.0 - 0.72 * blackBite);
+
+            // Tiny crisp scattered crimson digital micro-sparks around the arc
+            vec2 spCell = floor(pPx * 0.45);
+            float spRand = hash21(spCell + floor(uArcSeed * 29.0));
+            float sparkDot = smoothstep(0.984, 0.998, spRand) * smoothstep(16.0, 2.0, dMain);
+
+            float arcWeight = mask.b * uArcBurst * segFade;
+            vec3 arcCol =
+              vec3(1.0, 0.42, 0.48) * core * 1.45 +
+              vec3(1.0, 0.04, 0.11) * halo * 1.15 +
+              vec3(1.0, 0.18, 0.24) * sparkDot * 1.35;
+            col += arcCol * arcWeight;
+          }
+        }
+
+        // ----------------------------------------------------------------------
+        // 5. WHISPER-FINE DRIFTING SUBTERRANEAN DUST MOTES (catching diagonal god-rays)
+        // ----------------------------------------------------------------------
+        if (uVfxMaster > 0.5) {
+          float dustAccum = 0.0;
+          for (int i = 0; i < 16; i++) {
+            float fi = float(i);
+            vec2 sp = vec2(
+              fract(hash11(fi * 13.7 + 1.1) + uTime * (0.008 + hash11(fi * 3.1) * 0.012)),
+              fract(hash11(fi * 29.3 + 4.7) + uTime * (0.003 + hash11(fi * 7.9) * 0.006))
+            );
+            // Keep left 22% dark desktop icon zone mostly dust-free
+            if (sp.x < 0.22) continue;
+            vec2 delta = (texUv - sp) * vec2(16.0 / 9.0, 1.0);
+            float dist = length(delta);
+            float sz = 0.0010 + hash11(fi * 5.3) * 0.0014;
+            float tw = 0.45 + 0.55 * sin(uTime * (1.2 + hash11(fi * 9.1) * 2.0) + fi * 2.1);
+            dustAccum += smoothstep(sz, 0.0, dist) * tw * 0.22;
+          }
+          // Subtle silver-white dust motes in the canyon mist
+          col += vec3(0.84, 0.90, 1.0) * dustAccum * (0.65 + 0.35 * uAudioMid);
+        }
+
+        // High-Contrast Chiaroscuro Dark Grade ("高对比度的暗": crush shadows into deep velvet black while keeping highlights piercing & crisp!)
+        if (uAbyssDark > 0.005 || uContrastPunch > 0.005) {
+          float d = uAbyssDark;
+          float c = uContrastPunch;
+          vec3 gCol = max(col, vec3(0.0));
+          float lum = dot(gCol, vec3(0.2126, 0.7152, 0.0722));
+          float redPop = smoothstep(0.08, 0.30, gCol.r - 0.5 * (gCol.g + gCol.b));
+
+          // 1. Shadow-only toe sink (strictly deepens shadows & lower-mids < 0.52 without dimming bright highlights!)
+          float shadowMask = 1.0 - smoothstep(0.08, 0.58, lum);
+          float toeFactor = 1.0 - shadowMask * (0.44 * d) * (1.0 - 0.55 * redPop);
+          gCol *= toeFactor;
+
+          // 2. Filmic High-Contrast S-Curve around pivot 0.44 (darks sink deeper, bright highlights & silver rims POP brighter!)
+          if (c > 0.005) {
+            float l2 = max(1e-4, dot(gCol, vec3(0.2126, 0.7152, 0.0722)));
+            // Smooth S-curve contrast gain on luminance (preserves exact hue & saturation!)
+            float pivot = 0.44;
+            float power = 1.0 + 0.58 * c;
+            float lLow = pivot * pow(clamp(l2 / pivot, 0.0, 1.0), power);
+            float lHigh = 1.0 - (1.0 - pivot) * pow(clamp((1.0 - l2) / (1.0 - pivot), 0.0, 1.0), 1.0 + 0.34 * c);
+            float lS = (l2 < pivot) ? lLow : lHigh;
+            // Slight luminous highlight crispness lift (+9% at peak) so backlit hair, prism & chasm core blaze against dark shadows
+            lS = clamp(lS * (1.0 + smoothstep(0.55, 0.96, l2) * 0.10 * c), 0.0, 1.0);
+            gCol *= (lS / l2);
+            // Gentle saturation integrity boost in mid-highs (keeps Blackwall crimson & iridescent hair vivid!)
+            float lFinal = dot(gCol, vec3(0.2126, 0.7152, 0.0722));
+            gCol = mix(vec3(lFinal), gCol, 1.0 + 0.14 * c);
+          }
+
+          // 3. Subtle cool obsidian tint strictly in deep shadow troughs (lum < 0.20)
+          float deepTrough = smoothstep(0.24, 0.03, lum);
+          gCol = mix(gCol, gCol * vec3(0.88, 0.92, 1.00), deepTrough * 0.32 * d);
+          col = gCol;
+        }
+
+        // Restrained cinema edge vignette (keeps center chasm & Ti-22 razor-bright)
+        vec2 vc = baseUv - 0.5;
+        float vig = 1.0 - dot(vc, vc) * (0.14 + 0.18 * uAbyssDark);
+        col *= clamp(vig, 0.72, 1.0);
+
+        // ----------------------------------------------------------------------
+        // 7. SANDEVISTAN OVERDRIVE (Default OFF — Audio-Drop Fun Easter Egg!)
+        //    0.00s..0.16s : Trigger-style Monochrome Hard Impact Frame + Speedlines
+        //    0.16s..4.46s : Full-Screen Argon Constructivist Titanium-Chalk Inverted Slow-Mo (0.24x)
+        //    4.46s..5.00s : Reverse -27deg Nonlinear Diagonal Blade Cut Back to Normal Reality!
+        // ----------------------------------------------------------------------
+        if (uSandyPhase >= 0.0) {
+          float sp = uSandyPhase;
+          // Aspect-corrected centered coords (16:9) & -27deg bridge-aligned diagonal axes
+          vec2 pA = vec2(vc.x * 1.7778, vc.y);
+          // dN: signed perpendicular distance to -27deg blade line; dT: reverse travel Lower-Left -> Upper-Right
+          float dN = pA.x * (-0.4540) + pA.y * (-0.8910);
+          float dT = pA.x * (0.8910)  + pA.y * (-0.4540);
+          float absDN = abs(dN);
+
+          // Pure Argon / Constructivist Museum-Grade Graphic Negative (Titanium-Chalk x Jet-Black x Negative-Cyan Blackwall!)
+          float lOrig = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float invL = clamp((1.0 - lOrig - 0.5) * 1.34 + 0.52, 0.0, 1.0);
+          vec3 invMono = vec3(invL * 0.96, invL * 0.985, invL * 1.00);
+          float redSig = clamp((col.r - 0.5 * (col.g + col.b) - 0.06) * 2.8, 0.0, 1.0);
+          vec3 invRaw = clamp((1.0 - col - 0.5) * 1.25 + 0.52, 0.0, 1.0);
+          vec3 invCol = mix(invMono, invRaw, redSig * 0.84);
+
+          // Subtle Sandevistan peripheral cyberware edge sheen (cool negative-cyan rim near outer screen edges)
+          float rEdge = length(pA);
+          float periph = smoothstep(0.55, 1.15, rEdge);
+          invCol = mix(invCol, invCol * vec3(0.92, 0.98, 1.04) + vec3(0.0, 0.06, 0.09), periph * 0.45);
+
+          if (sp < 0.18) {
+            // (A) IMPACT FRAME MONOCHROME MASK + RADIAL ANIME SPEEDLINES + INITIAL SLASH FLASH!
+            float imp = 1.0 - smoothstep(0.055, 0.175, sp);
+            float bwInk = smoothstep(0.29, 0.44, lOrig);
+            // Invert binary ink on peak impact frames (0.00..0.06s) for authentic Edgerunners retinal shock!
+            vec3 inkCol = mix(vec3(0.98, 0.99, 1.0), vec3(0.02, 0.03, 0.05), bwInk);
+            float ang = atan(pA.y, pA.x);
+            float rays = pow(0.5 + 0.5 * sin(ang * 44.0 + floor(sp * 45.0) * 1.7), 6.0);
+            float rayMask = smoothstep(0.24, 0.68, rEdge) * rays * imp;
+            vec3 impactFrame = mix(inkCol, vec3(0.03, 0.04, 0.06), rayMask * 0.85);
+            // Blistering initial -27deg shock slit right at sp=0.00..0.11s
+            float initFlash = exp(-absDN * absDN * 1800.0) * (1.0 - smoothstep(0.02, 0.12, sp)) * 1.8;
+            impactFrame += vec3(1.0, 0.18, 0.28) * initFlash;
+            col = mix(invCol, impactFrame, imp);
+          } else if (sp < 4.46) {
+            // (B) FULL-SCREEN INVERTED SANDEVISTAN TIME DILATION (smooth breathing tension!)
+            col = invCol;
+          } else {
+            // (C) REVERSE -27deg NONLINEAR DIAGONAL BLADE CUT BACK TO NORMAL REALITY (4.46s -> 5.00s)
+            if (sp < 4.60) {
+              // Reverse katana strike sweeping Lower-Left -> Upper-Right across the inverted world!
+              float sU = clamp((sp - 4.46) / 0.13, 0.0, 1.0);
+              float eU = 1.0 - pow(1.0 - sU, 3.0);
+              float headT = -1.05 + 2.10 * eU;
+              float behind = smoothstep(headT + 0.04, headT - 0.03, dT);
+              float coreB = exp(-absDN * absDN * 2600.0) * behind * 2.2;
+              float haloB = exp(-absDN * 42.0) * behind * 0.85;
+              col = invCol + vec3(1.0, 0.92, 0.95) * coreB + vec3(1.0, 0.08, 0.18) * haloB;
+            } else {
+              // Reverse inward-closing nonlinear blades (exact corner 0.86 -> center 0.0 snap-shut over 380ms!)
+              float wU = clamp((sp - 4.60) / 0.38, 0.0, 1.0);
+              // Nonlinear whip acceleration: crisp entry at corners then VIOLENT snap-shut to 0 at center!
+              float cutDist = 0.86 * (1.0 - pow(wU, 1.85));
+              // Inside |dN| < cutDist remains shrinking inverted world; outside snaps cleanly back to normal reality!
+              float inInv = smoothstep(cutDist + 0.003, cutDist - 0.003, absDN);
+              // Fast Constructivist negative-echo hairline blade ribbon chasing ahead inside the shrinking inverted zone
+              float echoOuter = max(0.0, cutDist - 0.014);
+              float echoInner = max(0.0, cutDist - 0.014 - 0.055 * (1.0 - wU));
+              float inEcho = smoothstep(echoInner - 0.002, echoInner + 0.002, absDN) * smoothstep(echoOuter + 0.002, echoOuter - 0.002, absDN);
+
+              vec3 normalCol = col;
+              vec3 outC = mix(normalCol, invCol, inInv);
+              // Crisp dark-crimson/white graphic echo slice right behind the inward-rushing blade
+              outC = mix(outC, vec3(0.04, 0.05, 0.08) * (1.0 - lOrig) + vec3(0.95, 0.12, 0.22) * (0.25 + 0.55 * redSig), inEcho * 0.55 * (1.0 - wU));
+
+              // Blazing molten crimson-white razor bevel along BOTH inward-rushing reverse blade fronts!
+              float edgeD = abs(absDN - cutDist);
+              float bevFade = (1.0 - smoothstep(0.86, 1.0, wU));
+              float bevCore = exp(-edgeD * edgeD * 3200.0) * 1.9 * bevFade;
+              float bevHalo = exp(-edgeD * 58.0) * 0.72 * bevFade;
+              outC += vec3(1.0, 0.88, 0.92) * bevCore + vec3(1.0, 0.08, 0.17) * bevHalo;
+
+              // Final 0.04s center snap-shut spark glint right at sp = 4.96..5.00s
+              float snapFlash = exp(-absDN * absDN * 1800.0) * smoothstep(4.92, 4.97, sp) * (1.0 - smoothstep(4.97, 5.00, sp)) * 1.6;
+              outC += vec3(1.0, 0.22, 0.30) * snapFlash;
+              col = outC;
+            }
+          }
+        }
+
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }`;
+
+      const progCopy = createProgram(VS, FS_COPY);
+      const progMotion = createProgram(VS, FS_MOTION);
+      const progMain = createProgram(VS, FS_MAIN);
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+
+      function makeTex(w, h, filter) {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+        if (w > 0 && h > 0) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        return t;
+      }
+
+      function makeFbo(tex) {
+        const f = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return f;
+      }
+
+      const MOT_W = 480, MOT_H = 270;
+      const vidTex = makeTex(0, 0, gl.LINEAR);
+      gl.bindTexture(gl.TEXTURE_2D, vidTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([4, 6, 10, 255]));
+
+      const maskTex = makeTex(0, 0, gl.LINEAR);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+
+      const prevTex = makeTex(MOT_W, MOT_H, gl.LINEAR);
+      const prevFbo = makeFbo(prevTex);
+      const momTex = [makeTex(MOT_W, MOT_H, gl.LINEAR), makeTex(MOT_W, MOT_H, gl.LINEAR)];
+      const momFbo = [makeFbo(momTex[0]), makeFbo(momTex[1])];
+      let momIdx = 0;
+      let hasPrevFrame = 0.0;
+      let lastVideoTime = -1.0;
+
+      // Load 4-channel precision VFX mask
+      const maskImg = new Image();
+      maskImg.crossOrigin = "anonymous";
+      maskImg.onload = () => {
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maskImg);
+      };
+      maskImg.src = "vfx_masks.png";
+
+      // Cache uniform locations
+      const uCopySrc = gl.getUniformLocation(progCopy, "uSrc");
+
+      const uMotCurr = gl.getUniformLocation(progMotion, "uCurr");
+      const uMotPrev = gl.getUniformLocation(progMotion, "uPrev");
+      const uMotMomPrev = gl.getUniformLocation(progMotion, "uMomPrev");
+      const uMotHasPrev = gl.getUniformLocation(progMotion, "uHasPrev");
+      const uMotDecay = gl.getUniformLocation(progMotion, "uDecay");
+
+      const U = {
+        video: gl.getUniformLocation(progMain, "uVideo"),
+        mask: gl.getUniformLocation(progMain, "uMask"),
+        motion: gl.getUniformLocation(progMain, "uMotion"),
+        res: gl.getUniformLocation(progMain, "uRes"),
+        time: gl.getUniformLocation(progMain, "uTime"),
+        mouse: gl.getUniformLocation(progMain, "uMouse"),
+        parallax: gl.getUniformLocation(progMain, "uParallax"),
+        idleBreath: gl.getUniformLocation(progMain, "uIdleBreath"),
+        vfxMaster: gl.getUniformLocation(progMain, "uVfxMaster"),
+        turbulence: gl.getUniformLocation(progMain, "uTurbulence"),
+        rogueArc: gl.getUniformLocation(progMain, "uRogueArc"),
+        blackwallScan: gl.getUniformLocation(progMain, "uBlackwallScan"),
+        serverLeds: gl.getUniformLocation(progMain, "uServerLeds"),
+        audioBass: gl.getUniformLocation(progMain, "uAudioBass"),
+        audioMid: gl.getUniformLocation(progMain, "uAudioMid"),
+        audioHigh: gl.getUniformLocation(progMain, "uAudioHigh"),
+        arcBurst: gl.getUniformLocation(progMain, "uArcBurst"),
+        arcSeed: gl.getUniformLocation(progMain, "uArcSeed"),
+        abyssDark: gl.getUniformLocation(progMain, "uAbyssDark"),
+        contrastPunch: gl.getUniformLocation(progMain, "uContrastPunch"),
+        sandyPhase: gl.getUniformLocation(progMain, "uSandyPhase"),
+        waveBins: gl.getUniformLocation(progMain, "uWaveBins"),
+      };
+
+      // Physical 32-stage upward tidal propagation buffer (canyon floor -> sky summit over ~2.2s)
+      const waveBins = new Float32Array(32);
+      let waveAccumDt = 0.0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Ensure video plays smoothly
+      vidBg.play().catch(() => {});
+      document.addEventListener("click", () => { if (vidBg.paused) vidBg.play().catch(() => {}); }, { once: true });
+
+      // Stochastic Rogue-AI Micro-Lightning State Machine ("偶尔闪一闪": quiet ~90% of time, erratic 0.14-0.28s double-snap every 3.8-7.2s)
+      let nextArcTime = 2.4;
+      let arcEndTime = 0.0;
+      let arcSeed = 1.0;
+
+      // Sandevistan Overdrive State Machine (Default OFF — 5.00s Inverted Time Dilation + 8.0s Cooldown)
+      let sandyActive = false;
+      let sandyElapsed = 0.0;
+      let sandyCooldown = 0.0;
+      let bassAvg = 0.08;
+      let prevRawBass = 0.0;
+      let simTime = 0.0;
+
+      const tStart = performance.now();
+      let lastFrameMs = tStart;
+
+      function render(nowMs) {
+        requestAnimationFrame(render);
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) * 0.001));
+        lastFrameMs = nowMs;
+        const realT = (nowMs - tStart) * 0.001;
+
+        resize();
+
+        // Smooth mouse damping
+        const damp = 1.0 - Math.exp(-dt * (3.5 + (0.32 - Math.min(0.30, cfg.smoothing)) * 28.0));
+        smMX += (targetMX * cfg.sensitivity - smMX) * damp;
+        smMY += (targetMY * cfg.sensitivity - smMY) * damp;
+
+        // Audio smoothing (plus optional demoAudio mode for offline QA verification)
+        let bIn = rawBass, mIn = rawMid, hIn = rawHigh;
+        if (cfg.demoAudio) {
+          const beat = Math.pow(0.5 + 0.5 * Math.sin(realT * 6.28318 * 1.45), 6.0);
+          bIn = 0.05 + 0.45 * beat;
+          mIn = 0.10 + 0.25 * (0.5 + 0.5 * Math.sin(realT * 4.3));
+          hIn = 0.08 + 0.30 * Math.pow(0.5 + 0.5 * Math.sin(realT * 11.7), 4.0);
+        }
+
+        // Sandevistan Dual-Gate Audio Impact Detector (Adaptive Relative Surge + Absolute Bass Floor + 8s Cooldown)
+        let sandyPhase = -1.0;
+        let timeScale = 1.0;
+        if (cfg.sandyForcePhase >= 0.0) {
+          sandyPhase = cfg.sandyForcePhase;
+          timeScale = (sandyPhase >= 0.08 && sandyPhase <= 4.62) ? 0.24 : 1.0;
+        } else if (cfg.sandevistanMode) {
+          if (sandyActive) {
+            sandyElapsed += dt;
+            if (sandyElapsed >= 5.00) {
+              sandyActive = false;
+              sandyElapsed = 0.0;
+              sandyCooldown = 8.0; // 8-second cyberware recharge cooldown
+              sandyPhase = -1.0;
+              timeScale = 1.0;
+            } else {
+              sandyPhase = sandyElapsed;
+              if (sandyElapsed < 0.15) {
+                timeScale = 1.0 - (sandyElapsed / 0.15) * 0.76;
+              } else if (sandyElapsed < 4.58) {
+                timeScale = 0.24;
+              } else {
+                timeScale = 0.24 + Math.min(1.0, (sandyElapsed - 4.58) / 0.36) * 0.76;
+              }
+            }
+          } else {
+            if (sandyCooldown > 0.0) sandyCooldown = Math.max(0.0, sandyCooldown - dt);
+            // Slow 1.8s EMA adaptive baseline for any song loudness
+            bassAvg += (bIn - bassAvg) * Math.min(1.0, dt * 0.65);
+            const rawDelta = bIn - prevRawBass;
+            const th = cfg.sandevistanThresh; // default 0.55
+            const absMin = 0.14 + 0.34 * th;         // 0.327 at default
+            const surgeRatio = 1.45 + 0.75 * th;     // 1.86x above baseline at default
+            const deltaMin = 0.045 + 0.105 * th;     // +0.103 jump at default
+            if (cfg.audioReactive && sandyCooldown <= 0.0 && bIn > absMin && bIn > Math.max(0.05, bassAvg) * surgeRatio && rawDelta > deltaMin) {
+              sandyActive = true;
+              sandyElapsed = 0.0;
+              sandyPhase = 0.0;
+            }
+          }
+        }
+        prevRawBass = bIn;
+
+        // Sync HTML5 video playbackRate smoothly with Sandevistan time dilation (0.24x slow-mo <-> 1.00x normal)
+        if (Math.abs(vidBg.playbackRate - timeScale) > 0.015) {
+          vidBg.playbackRate = timeScale;
+        }
+        const simDt = dt * timeScale;
+        simTime += simDt;
+        const t = simTime;
+        const sens = cfg.audioReactive ? cfg.audioSens : 0.0;
+        smBass += (Math.min(1.2, bIn * 2.4 * sens) - smBass) * Math.min(1.0, dt * 16.0);
+        smMid  += (Math.min(1.2, mIn * 2.2 * sens) - smMid)  * Math.min(1.0, dt * 12.0);
+        smHigh += (Math.min(1.2, hIn * 2.6 * sens) - smHigh) * Math.min(1.0, dt * 18.0);
+
+        // Detect sharp bass/high transient for audio-triggered rogue-AI waist arc
+        const bassDelta = smBass - prevBass;
+        prevBass = smBass;
+        if (cfg.audioReactive && (bassDelta > 0.14 || smHigh > 0.58) && t > arcEndTime + 0.55) {
+          audioArcTrigger = 1.0;
+        }
+
+        // Update stochastic Rogue-AI waist-belt micro-lightning envelope
+        let arcBurst = 0.0;
+        if (cfg.forceArc) {
+          arcBurst = 0.92;
+          arcSeed = Math.floor(t * 24.0) * 0.37 + 1.0;
+        } else {
+          if (t >= nextArcTime || audioArcTrigger > 0.5) {
+            const dur = audioArcTrigger > 0.5 ? 0.15 : (0.14 + Math.random() * 0.16);
+            arcEndTime = t + dur;
+            nextArcTime = arcEndTime + 3.6 + Math.random() * 4.2;
+            audioArcTrigger = 0.0;
+          }
+          if (t < arcEndTime) {
+            // Erratic 24Hz double-snap flicker inside the short burst window
+            const stepId = Math.floor(t * 26.0);
+            const flk = ((Math.sin(stepId * 12.9898) * 43758.5453) % 1 + 1) % 1;
+            arcBurst = flk > 0.28 ? (0.55 + 0.45 * flk) : 0.12;
+            arcSeed = stepId * 0.73 + 3.1;
+          }
+        }
+
+        // Upload live 4K video frame + update Motion Momentum FBO ONLY when a new video frame arrives!
+        const ready = vidBg.readyState >= 2 && vidBg.videoWidth > 0;
+        if (ready) {
+          const vt = vidBg.currentTime;
+          if (vt !== lastVideoTime) {
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, vidTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vidBg);
+
+            if (cfg.vfxMaster && cfg.motionTurbulence > 0.005) {
+              // Detect seamless loop jump (avoid false 1-frame spike if any)
+              const dtVid = Math.abs(vt - lastVideoTime);
+              const validDiff = (hasPrevFrame > 0.5 && dtVid < 0.25) ? 1.0 : 0.0;
+
+              // Pass 1B: Update motion momentum FBO
+              const nextMom = 1 - momIdx;
+              gl.bindFramebuffer(gl.FRAMEBUFFER, momFbo[nextMom]);
+              gl.viewport(0, 0, MOT_W, MOT_H);
+              gl.useProgram(progMotion);
+              gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vidTex); gl.uniform1i(uMotCurr, 0);
+              gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, prevTex); gl.uniform1i(uMotPrev, 1);
+              gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, momTex[momIdx]); gl.uniform1i(uMotMomPrev, 2);
+              gl.uniform1f(uMotHasPrev, validDiff);
+              gl.uniform1f(uMotDecay, 0.88);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+              momIdx = nextMom;
+
+              // Pass 1A: Copy current video frame into prevTex (480x270)
+              gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
+              gl.viewport(0, 0, MOT_W, MOT_H);
+              gl.useProgram(progCopy);
+              gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vidTex); gl.uniform1i(uCopySrc, 0);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              hasPrevFrame = 1.0;
+            } else {
+              hasPrevFrame = 0.0;
+            }
+            lastVideoTime = vt;
+          }
+        }
+
+        // Pass 2: Render full-resolution 4K60 Blackwall WebGL2 Composite
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(progMain);
+
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vidTex); gl.uniform1i(U.video, 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.uniform1i(U.mask, 1);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, momTex[momIdx]); gl.uniform1i(U.motion, 2);
+
+        gl.uniform2f(U.res, canvas.width, canvas.height);
+        gl.uniform1f(U.time, t);
+        gl.uniform2f(U.mouse, smMX, smMY);
+        gl.uniform1f(U.parallax, cfg.parallax);
+        gl.uniform1f(U.idleBreath, cfg.idleBreath ? 1.0 : 0.0);
+        gl.uniform1f(U.vfxMaster, cfg.vfxMaster ? 1.0 : 0.0);
+        gl.uniform1f(U.turbulence, cfg.motionTurbulence);
+        gl.uniform1f(U.rogueArc, cfg.rogueAiArc ? 1.0 : 0.0);
+        gl.uniform1f(U.blackwallScan, cfg.blackwallScan);
+        gl.uniform1f(U.serverLeds, cfg.serverLeds);
+        gl.uniform1f(U.audioBass, smBass);
+        gl.uniform1f(U.audioMid, smMid);
+        gl.uniform1f(U.audioHigh, smHigh);
+        // Advance smooth upward tidal propagation buffer (also slows down 4x during Sandevistan!)
+        waveAccumDt += simDt;
+        const stepSec = 0.065;
+        while (waveAccumDt >= stepSec) {
+          waveAccumDt -= stepSec;
+          for (let i = 31; i > 0; i--) {
+            // Slight spatial diffusion + natural upward attenuation
+            waveBins[i] = waveBins[i - 1] * 0.972 + waveBins[i] * 0.015;
+          }
+          // Floor injection: gentle 7.5s abyssal heartbeat + live audio bass surge
+          const idlePulse = Math.pow(0.5 + 0.5 * Math.sin(t * (6.28318 / 7.5)), 3.2) * 0.28;
+          const bassInject = Math.min(1.15, smBass * 1.10);
+          waveBins[0] = Math.min(1.25, idlePulse + bassInject);
+        }
+
+        gl.uniform1f(U.arcBurst, arcBurst);
+        gl.uniform1f(U.arcSeed, arcSeed);
+        gl.uniform1f(U.abyssDark, cfg.abyssDarkness);
+        gl.uniform1f(U.contrastPunch, cfg.contrastPunch);
+        gl.uniform1f(U.sandyPhase, sandyPhase);
+        gl.uniform1fv(U.waveBins, waveBins);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
