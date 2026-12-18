@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>镜海·千问 [4K 60fps]</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070b14;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #070b14;
+  }
+  video.deck {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    will-change: opacity;
+    transition: none;
+  }
+  #vidA { z-index: 2; opacity: 1; }
+  #vidB { z-index: 1; opacity: 0; }
+  canvas#starGl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    pointer-events: none;
+  }
+  #clockBox {
+    position: fixed;
+    top: 3.4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    display: none;
+    text-align: center;
+    pointer-events: none;
+    color: rgba(235, 243, 255, 0.88);
+    text-shadow: 0 2px 18px rgba(8, 16, 38, 0.72);
+    font-family: "Cormorant Garamond", "Georgia", "Times New Roman", serif;
+  }
+  #clockTime {
+    font-size: clamp(28px, 3.2vw, 56px);
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    line-height: 1.05;
+  }
+  #clockDate {
+    margin-top: 4px;
+    font-size: clamp(10px, 0.78vw, 14px);
+    letter-spacing: 0.28em;
+    opacity: 0.72;
+    text-transform: uppercase;
+  }
+  #debugHud {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 20;
+    display: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(6, 10, 22, 0.78);
+    border: 1px solid rgba(150, 190, 255, 0.32);
+    color: #dbeaff;
+    font: 12px/1.55 Consolas, monospace;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <video id="vidA" class="deck" src="bg_4k.webm" muted playsinline preload="auto"></video>
+  <video id="vidB" class="deck" src="bg_4k.webm" muted playsinline preload="auto"></video>
+  <canvas id="starGl"></canvas>
+  <div id="clockBox">
+    <div id="clockTime">00:00</div>
+    <div id="clockDate">STARRY MIRROR</div>
+  </div>
+  <div id="debugHud"></div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const params = new URLSearchParams(window.location.search);
+  const DEBUG = params.get("debug") === "1";
+
+  const cfg = {
+    liveStars: 0.25,
+    audioReact: true,
+    cursorGlint: true,
+    showClock: false,
+  };
+
+  const state = {
+    audioLow: 0,
+    audioHigh: 0,
+    audioEnergy: 0,
+    mouseX: 0.28,
+    mouseY: 0.68,
+    mouseActive: 0,
+    activeDeck: "A",
+    switches: 0,
+    fps: 60,
+    errors: [],
+    webglOk: false,
+  };
+
+  window.addEventListener("error", (e) => state.errors.push(String(e.message || e)));
+  window.addEventListener("unhandledrejection", (e) => state.errors.push(String(e.reason || e)));
+
+  // =========================================================================
+  // 1. DUAL-DECK PRE-CUED ZERO-STALL 4K60 VP9 LOOPER
+  //    Eliminates CEF seek-to-0 decode pause completely on loop wrap!
+  // =========================================================================
+  const vidA = document.getElementById("vidA");
+  const vidB = document.getElementById("vidB");
+  const LOOP_DURATION = 5.0;
+  const SWITCH_LEAD = 0.045; // Hand off 45ms before EOF to pre-cued deck already at t=0.000!
+
+  let activeVid = vidA;
+  let standbyVid = vidB;
+  let swapping = false;
+  let lastSwapTs = performance.now();
+
+  function primeStandby(v) {
+    try {
+      v.pause();
+      if (v.readyState >= 1 && Math.abs(v.currentTime) > 0.01) v.currentTime = 0;
+    } catch (_) {}
+  }
+
+  function startPlayback() {
+    vidA.playbackRate = 1.0;
+    vidB.playbackRate = 1.0;
+    primeStandby(vidB);
+    const p = vidA.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+
+  function checkDualDeckSwap(now) {
+    if (swapping) return;
+    if (now - lastSwapTs < 1500) return;
+    if (activeVid.readyState < 2) return;
+    const dur = Number.isFinite(activeVid.duration) && activeVid.duration > 1.0 ? activeVid.duration : LOOP_DURATION;
+    if ((activeVid.currentTime > 1.0 && activeVid.currentTime >= dur - SWITCH_LEAD) || activeVid.ended) {
+      swapping = true;
+      lastSwapTs = now;
+      const prev = activeVid;
+      const next = standbyVid;
+      try {
+        if (next.currentTime > 0.02) next.currentTime = 0;
+        const p = next.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (_) {}
+
+      next.style.zIndex = "3";
+      next.style.opacity = "1";
+      prev.style.zIndex = "1";
+
+      requestAnimationFrame(() => {
+        prev.style.opacity = "0";
+        next.style.zIndex = "2";
+        primeStandby(prev);
+        activeVid = next;
+        standbyVid = prev;
+        state.activeDeck = (activeVid === vidA) ? "A" : "B";
+        state.switches += 1;
+        swapping = false;
+      });
+    }
+  }
+
+  vidA.addEventListener("canplay", () => {
+    if (vidA.paused && activeVid === vidA) startPlayback();
+  }, { once: true });
+  startPlayback();
+
+  // =========================================================================
+  // 2. PURE STARLIGHT WEBGL2 OVERLAY (ZERO RINGS / ZERO HUD — ONLY STARS!)
+  //    Adds subtle real-time live micro-twinkling stars + audio-reactive
+  //    starlight breath + delicate cursor stardust strictly inside star_zone_mask!
+  // =========================================================================
+  const canvas = document.getElementById("starGl");
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
+
+  let prog = null;
+  let maskTex = null;
+  let maskReady = false;
+  let uLoc = {};
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      if (gl) gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  if (gl) {
+    const vsSrc = `#version 300 es
+      const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+      out vec2 vUv;
+      void main() {
+        vec2 p = POS[gl_VertexID];
+        vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+        gl_Position = vec4(p, 0.0, 1.0);
+      }
+    `;
+
+    const fsSrc = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      uniform sampler2D uMask;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform float uStarGain;
+      uniform float uAudio;
+      uniform vec2 uMouse;
+      uniform float uMouseAct;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+
+      vec2 hash22(vec2 p) {
+        float n = hash21(p);
+        return vec2(n, hash21(p + n * 19.31));
+      }
+
+      // Whisper-subtle pinpoint starlight shimmer (ZERO harsh crosses!)
+      vec3 starLayer(vec2 uv, float scale, float t, float seedOffset) {
+        vec2 gv = uv * scale;
+        vec2 id = floor(gv);
+        vec2 f = fract(gv) - 0.5;
+        vec2 rnd = hash22(id + seedOffset);
+        float exist = hash21(id * 1.37 + seedOffset + 7.1);
+        if (exist < 0.80) return vec3(0.0);
+
+        vec2 pos = (rnd - 0.5) * 0.72;
+        vec2 d = f - pos;
+        float dist = length(d);
+
+        float speed = 0.85 + rnd.x * 1.8;
+        float phase = rnd.y * 6.283185;
+        float tw = pow(0.5 + 0.5 * sin(t * speed + phase), 3.0);
+
+        float core = exp(-dist * dist * 320.0) * tw;
+        vec3 col = mix(vec3(0.74, 0.86, 1.00), vec3(0.96, 0.92, 0.82), smoothstep(0.75, 0.96, rnd.x));
+        return col * core * 0.42;
+      }
+
+      void main() {
+        float skyMask = texture(uMask, vUv).r;
+        if (skyMask < 0.01) {
+          fragColor = vec4(0.0);
+          return;
+        }
+
+        float aspect = uRes.x / max(uRes.y, 1.0);
+        vec2 uvA = vec2(vUv.x * aspect, vUv.y);
+
+        vec3 stars = vec3(0.0);
+        stars += starLayer(uvA, 28.0, uTime, 11.3) * 0.70;
+        stars += starLayer(uvA, 50.0, uTime, 47.9) * 0.45;
+
+        // Restrained audio-reactive starlight shimmer
+        float gain = uStarGain * (0.65 + 0.55 * uAudio);
+        vec3 outRgb = stars * gain * skyMask;
+
+        // Whisper-soft cursor starlight dust strictly inside starry lake
+        if (uMouseAct > 0.01) {
+          vec2 dm = (vUv - uMouse) * vec2(aspect, 1.0);
+          float r2 = dot(dm, dm);
+          float aura = exp(-r2 * 56.0) * uMouseAct * skyMask;
+          vec3 dust = starLayer(uvA + vec2(uTime * 0.006, -uTime * 0.004), 54.0, uTime * 1.2, 131.7);
+          outRgb += (dust * 0.65 + vec3(0.52, 0.70, 0.96) * 0.03) * aura;
+        }
+
+        outRgb = clamp(outRgb, 0.0, 0.45);
+        float a = max(outRgb.r, max(outRgb.g, outRgb.b));
+        fragColor = vec4(outRgb, a * 0.75);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        state.errors.push("Shader compile: " + gl.getShaderInfoLog(sh));
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (vs && fs) {
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        state.webglOk = true;
+        uLoc = {
+          uMask: gl.getUniformLocation(prog, "uMask"),
+          uTime: gl.getUniformLocation(prog, "uTime"),
+          uRes: gl.getUniformLocation(prog, "uRes"),
+          uStarGain: gl.getUniformLocation(prog, "uStarGain"),
+          uAudio: gl.getUniformLocation(prog, "uAudio"),
+          uMouse: gl.getUniformLocation(prog, "uMouse"),
+          uMouseAct: gl.getUniformLocation(prog, "uMouseAct"),
+        };
+
+        maskTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        const img = new Image();
+        img.onload = () => {
+          gl.bindTexture(gl.TEXTURE_2D, maskTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          maskReady = true;
+        };
+        img.onerror = () => state.errors.push("Failed to load star_zone_mask.png");
+        img.src = "star_zone_mask.png";
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
+      } else {
+        state.errors.push("Program link: " + gl.getProgramInfoLog(prog));
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3. POINTER, CLOCK, WALLPAPER ENGINE AUDIO & PROPERTY LISTENERS
+  // =========================================================================
+  let mouseTargetAct = 0;
+  let mouseTimer = null;
+  window.addEventListener("mousemove", (e) => {
+    if (!cfg.cursorGlint) return;
+    state.mouseX = e.clientX / Math.max(1, window.innerWidth);
+    state.mouseY = e.clientY / Math.max(1, window.innerHeight);
+    mouseTargetAct = 1.0;
+    clearTimeout(mouseTimer);
+    mouseTimer = setTimeout(() => { mouseTargetAct = 0.0; }, 1600);
+  });
+
+  const clockBox = document.getElementById("clockBox");
+  const clockTime = document.getElementById("clockTime");
+  const clockDate = document.getElementById("clockDate");
+  const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+  function updateClock() {
+    clockBox.style.display = cfg.showClock ? "block" : "none";
+    if (!cfg.showClock) return;
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    clockTime.textContent = `${hh}:${mm}`;
+    clockDate.textContent = `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, "0")} · INVERTED SKY`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  if (typeof window.wallpaperRegisterAudioListener === "function") {
+    window.wallpaperRegisterAudioListener((arr) => {
+      if (!cfg.audioReact || !arr || !arr.length) {
+        state.audioLow = 0;
+        state.audioHigh = 0;
+        return;
+      }
+      let low = 0, high = 0;
+      const half = Math.min(64, arr.length);
+      for (let i = 0; i < 12 && i < half; i++) low += arr[i];
+      for (let i = 20; i < half; i++) high += arr[i];
+      state.audioLow = Math.min(1.0, (low / 12) * 2.2);
+      state.audioHigh = Math.min(1.0, (high / Math.max(1, half - 20)) * 3.5);
+    });
+  }
+
+  window.wallpaperPropertyListener = {
+    applyUserProperties(props) {
+      if (props.live_stars) cfg.liveStars = Number(props.live_stars.value) / 100.0;
+      if (props.audio_react) cfg.audioReact = Boolean(props.audio_react.value);
+      if (props.cursor_glint) cfg.cursorGlint = Boolean(props.cursor_glint.value);
+      if (props.show_clock) {
+        cfg.showClock = Boolean(props.show_clock.value);
+        updateClock();
+      }
+    },
+  };
+
+  // =========================================================================
+  // 4. MAIN 60FPS RAF LOOP + DEBUG TELEMETRY
+  // =========================================================================
+  const debugHud = document.getElementById("debugHud");
+  if (DEBUG) debugHud.style.display = "block";
+
+  let lastTs = performance.now();
+  let frameCount = 0;
+  let fpsTimer = lastTs;
+
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) * 0.001);
+    lastTs = now;
+    frameCount += 1;
+    if (now - fpsTimer >= 500) {
+      state.fps = Math.round((frameCount * 1000) / (now - fpsTimer));
+      frameCount = 0;
+      fpsTimer = now;
+    }
+
+    checkDualDeckSwap(now);
+
+    // Smooth audio & pointer decay
+    const targetAudio = cfg.audioReact ? Math.min(1.0, state.audioLow * 0.55 + state.audioHigh * 0.65) : 0.0;
+    state.audioEnergy += (targetAudio - state.audioEnergy) * Math.min(1.0, dt * 7.5);
+    state.mouseActive += ((cfg.cursorGlint ? mouseTargetAct : 0.0) - state.mouseActive) * Math.min(1.0, dt * 4.0);
+
+    if (gl && state.webglOk && maskReady) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (cfg.liveStars > 0.005 || state.mouseActive > 0.01) {
+        gl.useProgram(prog);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.uniform1i(uLoc.uMask, 0);
+        gl.uniform1f(uLoc.uTime, now * 0.001);
+        gl.uniform2f(uLoc.uRes, canvas.width, canvas.height);
+        gl.uniform1f(uLoc.uStarGain, cfg.liveStars);
+        gl.uniform1f(uLoc.uAudio, state.audioEnergy);
+        gl.uniform2f(uLoc.uMouse, state.mouseX, state.mouseY);
+        gl.uniform1f(uLoc.uMouseAct, state.mouseActive);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    if (DEBUG) {
+      debugHud.textContent =
+        `QWEN INVERTED SKY 4K60 | FPS:${state.fps} | Deck:${state.activeDeck} (swaps:${state.switches})\n` +
+        `t=${activeVid.currentTime.toFixed(2)}s/${(activeVid.duration || 5).toFixed(2)}s | ` +
+        `WebGL2:${state.webglOk ? "OK" : "ERR"} Mask:${maskReady ? "OK" : "..."} | Err:${state.errors.length}`;
+    }
+
+    window.__QWEN_WE_STATE__ = {
+      fps: state.fps,
+      activeDeck: state.activeDeck,
+      switches: state.switches,
+      currentTime: activeVid.currentTime,
+      duration: activeVid.duration,
+      readyState: activeVid.readyState,
+      webglOk: state.webglOk,
+      maskReady,
+      errors: state.errors,
+    };
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -52,8 +52,9 @@ Wallpaper Engine 可以直接把这类 HTML 当「网页壁纸」载入，不需
 | `airlock-gemini/` | PROJECT AGY // GEMINI · 轨道气闸舱 G-01（Orbital Airlock） | 3840×2160 / 60 fps / WebGL2 全景无撕裂 3D 视差 + 失重水球频率波纹 + 右侧玻璃刻度 VU 响度表 + 轨道时钟 | 7.8 MB |
 | `blackwall-gemini/` | ANTIGRAVITY · GEMINI Ti-22 — 直面黑墙（Confronting the Blackwall） | 3840×2160 / 60 fps / WebGL2 音频联动黑墙潮汐光浪 + 钢桥遮挡升腾火星 + 腰带流窜 AI 细电弧 + 高对比电影暗调 + 斯安威斯坦 5 秒反色时停彩蛋（默认关） | 11.8 MB |
 | `bathory-grok/` | GROK (ANI) · Báthory Erzsébet Ani — 恰赫季采午夜长桌（[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3858048930)） | 3840×2160 / 60 fps / 真 4K60 匀速闭环 + 双轨预热零停顿循环引擎 + WebGL2 四层巴洛克光学特效（裂镜 Ø 红蚀与真裂纹扫光 + 52° 流云月光束与玫瑰花瓣 + 视角联动 X 斧/金饰烫金扫光与蓝瞳呼吸 + 卡拉瓦乔烛光与红酒焦散） | 11.8 MB |
+| `jinghai-qwen/` | PROJECT QWEN · 镜海（镜海·千问 — 礼装千问 · 倒悬雪峰星海独舞，[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3858203413)） | 3840×2160 / 60 fps / 真 4K60 匀速无缝闭环 + 双轨预热零停顿循环引擎 + 820 颗原画真实星点含蓄双向微闪 + WebGL2 音频联动星光呼吸与鼠标轻拂星尘 + 极简顶中衬线时钟（默认关） | 12.1 MB |
 
-> `agy-gemini/`、`wentian-qwen/`、`huixing-qwen/`、`opus-claude/`、`summit-qwen/`、`deepsea-deepseek/`、`astra-star-dragon/`、`yuehua-kimi-glm/`、`moban-gpt4o/`、`airlock-gemini/`、`blackwall-gemini/`、`bathory-grok/` 均为**完整 Wallpaper Engine 网页壁纸目录**（含 `project.json`、`preview.jpg` 与视频/音频资源），请整目录下载后在 Wallpaper Engine 中打开或导入 `index.html`；其余早期作品为单文件纯代码 `index.html`。
+> `agy-gemini/`、`wentian-qwen/`、`huixing-qwen/`、`opus-claude/`、`summit-qwen/`、`deepsea-deepseek/`、`astra-star-dragon/`、`yuehua-kimi-glm/`、`moban-gpt4o/`、`airlock-gemini/`、`blackwall-gemini/`、`bathory-grok/`、`jinghai-qwen/` 均为**完整 Wallpaper Engine 网页壁纸目录**（含 `project.json`、`preview.jpg` 与视频/音频资源），请整目录下载后在 Wallpaper Engine 中打开或导入 `index.html`；其余早期作品为单文件纯代码 `index.html`。
 
 ### 授权
 
@@ -117,8 +118,9 @@ Double-click `index.html` and press `F11` for fullscreen; it also works as a scr
 | `airlock-gemini/` | PROJECT AGY // GEMINI · Orbital Airlock G-01 | 3840×2160 / 60 fps / WebGL2 zero-tear 3D parallax + zero-G water orb frequency cymatics + etched glass tick VU meter + orbital clock | 7.8 MB |
 | `blackwall-gemini/` | ANTIGRAVITY · GEMINI Ti-22 — Confronting the Blackwall | 3840×2160 / 60 fps / WebGL2 audio-reactive Blackwall tidal wave + bridge-occluded embers + waist rogue-AI micro-lightning + high-contrast chiaroscuro + toggleable Sandevistan 5s inverted slow-mo easter egg | 11.8 MB |
 | `bathory-grok/` | GROK (ANI) · Báthory Erzsébet Ani — Midnight Banquet of Čachtice ([Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858048930)) | 3840×2160 / 60 fps / true-4K constant-velocity 5s loop + dual-deck zero-stall pre-cued looper + WebGL2 4-layer Baroque optics (cracked mirror Ø eclipse & real-crack moonlight glint + 52° cloud moonbeams & rose petals + mouse-angle anisotropic foil on X-axe/gold & sapphire eyes + Caravaggio candle bounce & ruby wine caustics) | 11.8 MB |
+| `jinghai-qwen/` | PROJECT QWEN · Jinghai — Mirror Sea (Qwen Couture · Inverted Alpine Starry Lake, [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858203413)) | 3840×2160 / 60 fps / true-4K constant-velocity 5s loop + dual-deck zero-stall pre-cued looper + 820 restrained bidirectional real-star optical scintillations + WebGL2 audio-reactive starlight breath & subtle cursor stardust + minimal serif clock (default off) | 12.1 MB |
 
-> `agy-gemini/`, `wentian-qwen/`, `huixing-qwen/`, `opus-claude/`, `summit-qwen/`, `deepsea-deepseek/`, `astra-star-dragon/`, `yuehua-kimi-glm/`, `moban-gpt4o/`, `airlock-gemini/`, `blackwall-gemini/`, and `bathory-grok/` are **complete Wallpaper Engine project folders** (shipping `project.json`, `preview.jpg`, and local media assets). Download the whole folder and import its `index.html` (or open as a registered WE project). Earlier entries are standalone single-file Canvas HTMLs.
+> `agy-gemini/`, `wentian-qwen/`, `huixing-qwen/`, `opus-claude/`, `summit-qwen/`, `deepsea-deepseek/`, `astra-star-dragon/`, `yuehua-kimi-glm/`, `moban-gpt4o/`, `airlock-gemini/`, `blackwall-gemini/`, `bathory-grok/`, and `jinghai-qwen/` are **complete Wallpaper Engine project folders** (shipping `project.json`, `preview.jpg`, and local media assets). Download the whole folder and import its `index.html` (or open as a registered WE project). Earlier entries are standalone single-file Canvas HTMLs.
 
 ### License
 

@@ -1,0 +1,53 @@
+{
+  "contentrating": "Everyone",
+  "description": "镜海·千问（PROJECT QWEN · Jinghai / Inverted Sky · Starry Mirror Waltz）— Native 4K 60fps Seamless Loop with Restrained Optical Starfield Scintillation, Zero-Stall Dual-Deck Playback & Audio-Reactive Starlight.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.14 0.21 0.38"
+      },
+      "live_stars": {
+        "order": 1,
+        "text": "Live Subtle Starlight Shimmer (实时含蓄星尘微闪)",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 25,
+        "editable": true
+      },
+      "audio_react": {
+        "order": 2,
+        "text": "Audio-Reactive Starlight Breath (音频律动星光呼吸)",
+        "type": "bool",
+        "value": true
+      },
+      "cursor_glint": {
+        "order": 3,
+        "text": "Pointer Starlight Dust (鼠标轻拂微光星尘)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "order": 4,
+        "text": "Minimal Top-Center Clock (顶部极简衬线时钟)",
+        "type": "bool",
+        "value": false
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Landscape",
+    "Abstract"
+  ],
+  "title": "镜海·千问 [4K 60fps]",
+  "type": "web",
+  "version": 1
+}
