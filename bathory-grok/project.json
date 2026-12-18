@@ -1,0 +1,146 @@
+{
+  "contentrating": "Everyone",
+  "description": "Báthory Erzsébet Ani (Grok · 巴托里·伊丽莎白·安妮) — Midnight Banquet of Čachtice | True Native 4K 60fps Zero-Jump Loop + Cracked Baroque Mirror Singularity Apparition + Moving Cloud-Shadow Carpathian Moonbeams & Volumetric Dust/Petals + Mouse-Angle Anisotropic Foil Specular on X-Axe & Antique Gold + Caravaggio Candlelight Warm Bounce & Ruby Wine Caustics + Live Sapphire Eye Glint + Audio Reactivity",
+  "file": "index.html",
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "vfx_master": {
+        "index": 0,
+        "order": 100,
+        "text": "启用巴托里 WebGL2 巴洛克光学特效 (Master VFX)",
+        "type": "bool",
+        "value": true
+      },
+      "chiaroscuro_depth": {
+        "index": 1,
+        "order": 101,
+        "text": "卡拉瓦乔暗部沉降度 (Caravaggio Shadow Depth)",
+        "type": "slider",
+        "value": 30,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "contrast_punch": {
+        "index": 2,
+        "order": 102,
+        "text": "哥特高对比明暗张力 (Gothic Chiaroscuro Contrast)",
+        "type": "slider",
+        "value": 40,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "mirror_apparition": {
+        "index": 3,
+        "order": 103,
+        "text": "裂纹银镜·冷银裂痕扫光与 Ø 奇点幽影 (Cracked Mirror Apparition)",
+        "type": "slider",
+        "value": 62,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "moonlight_atmos": {
+        "index": 4,
+        "order": 104,
+        "text": "喀尔巴阡冷月云影光束 · 穿光微尘与玫瑰花瓣 (Cloud Moonbeams & Petals)",
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "foil_specular": {
+        "index": 5,
+        "order": 105,
+        "text": "烫金塔罗视角扫光 · X 巨斧/古董金/宝石蓝瞳 (Anisotropic Foil & Eyes)",
+        "type": "slider",
+        "value": 58,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "candle_wine_vfx": {
+        "index": 6,
+        "order": 106,
+        "text": "卡拉瓦乔烛火漫反射与红酒液态焦散 (Candle Bounce & Wine Caustics)",
+        "type": "slider",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "audio_reactive": {
+        "index": 7,
+        "order": 107,
+        "text": "音频联动：镜中奇点脉动 + 烛火呼吸 + 蓝瞳星芒 (Audio Reactive)",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "index": 8,
+        "order": 108,
+        "text": "音频响应灵敏度 (Audio Sensitivity)",
+        "type": "slider",
+        "value": 65,
+        "min": 0,
+        "max": 150,
+        "editable": true
+      },
+      "parallax_amount": {
+        "index": 9,
+        "order": 109,
+        "text": "全画面统一 3D 景深微视差 (Unified 3D Parallax)",
+        "type": "slider",
+        "value": 36,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "idle_breath": {
+        "index": 10,
+        "order": 110,
+        "text": "恰赫季采古堡镜头微幅呼吸 (Idle Camera Breath)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "index": 11,
+        "order": 111,
+        "text": "显示巴洛克古董金时钟 (Show Baroque Clock)",
+        "type": "bool",
+        "value": false
+      },
+      "clock_pos": {
+        "index": 12,
+        "order": 112,
+        "text": "时钟位置 (Clock Position)",
+        "type": "combo",
+        "value": "tl",
+        "options": [
+          { "label": "左上角冷月石拱区 (Top-Left · 推荐)", "value": "tl" },
+          { "label": "左下角 (Bottom-Left)", "value": "bl" },
+          { "label": "右下角 (Bottom-Right)", "value": "br" }
+        ]
+      }
+    }
+  },
+  "monetization": false,
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Gothic",
+    "Fantasy",
+    "Grok",
+    "Vampire",
+    "Baroque",
+    "4K",
+    "60fps",
+    "Audio Responsive"
+  ],
+  "title": "Báthory Erzsébet Ani · 巴托里·伊丽莎白·安妮 [4K 60fps]",
+  "type": "web",
+  "version": 2
+}

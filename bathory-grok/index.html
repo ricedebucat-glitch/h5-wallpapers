@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báthory Erzsébet Ani · 巴托里·伊丽莎白·安妮 (4K 60fps WebGL2)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060508;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    video { display: none; }
+
+    /* Minimal Baroque Antique-Gold Serif Clock (default OFF via project.json) */
+    #clock-widget {
+      position: fixed;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    #clock-widget.pos-tl { top: 4.2vh; left: 3.2vw; text-align: left; }
+    #clock-widget.pos-bl { bottom: 4.5vh; left: 3.2vw; text-align: left; }
+    #clock-widget.pos-br { bottom: 4.5vh; right: 3.2vw; text-align: right; }
+    #clock-widget.hidden { opacity: 0; visibility: hidden; }
+
+    .clock-tag {
+      font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      font-size: clamp(10px, 0.72vw, 13px);
+      letter-spacing: 0.28em;
+      color: rgba(228, 198, 148, 0.82);
+      margin-bottom: 6px;
+      text-shadow: 0 1px 10px rgba(4, 3, 6, 0.92);
+    }
+    .clock-time {
+      font-family: "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(42px, 4.0vw, 80px);
+      line-height: 0.98;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(246, 238, 224, 0.94);
+      text-shadow:
+        0 0 18px rgba(232, 184, 112, 0.28),
+        0 0 32px rgba(176, 24, 48, 0.18),
+        0 2px 12px rgba(4, 3, 6, 0.90);
+    }
+    .clock-colon {
+      display: inline-block;
+      margin: 0 0.03em;
+      transform: translateY(-0.04em);
+      transition: opacity 0.22s ease;
+    }
+    .clock-divider {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 9px 0 7px 0;
+    }
+    #clock-widget.pos-tl .clock-divider,
+    #clock-widget.pos-bl .clock-divider {
+      justify-content: flex-start;
+      flex-direction: row-reverse;
+    }
+    #clock-widget.pos-br .clock-divider {
+      justify-content: flex-end;
+    }
+    .clock-line {
+      width: clamp(128px, 10.8vw, 210px);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(212, 174, 112, 0.0), rgba(212, 174, 112, 0.58) 58%, rgba(235, 206, 152, 0.94));
+      box-shadow: 0 0 8px rgba(212, 174, 112, 0.35);
+    }
+    #clock-widget.pos-tl .clock-line,
+    #clock-widget.pos-bl .clock-line {
+      background: linear-gradient(270deg, rgba(212, 174, 112, 0.0), rgba(212, 174, 112, 0.58) 58%, rgba(235, 206, 152, 0.94));
+    }
+    .clock-pip {
+      width: 6px;
+      height: 6px;
+      background: #C91D38;
+      border: 1px solid rgba(238, 204, 142, 0.85);
+      transform: rotate(45deg);
+      box-shadow: 0 0 9px rgba(201, 29, 56, 0.88);
+    }
+    .clock-date {
+      font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      font-size: clamp(11px, 0.82vw, 15px);
+      letter-spacing: 0.20em;
+      color: rgba(216, 206, 194, 0.80);
+      text-shadow: 0 1px 8px rgba(4, 3, 6, 0.90);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <video id="vidBgA" src="bg_4k.webm" muted playsinline preload="auto"></video>
+  <video id="vidBgB" src="bg_4k.webm" muted playsinline preload="auto"></video>
+
+  <div id="clock-widget" class="pos-tl hidden">
+    <div class="clock-tag">BÁTHORY ERZSÉBET ANI // ČACHTICE</div>
+    <div class="clock-time"><span id="clk-hh">00</span><span class="clock-colon" id="clk-sep">:</span><span id="clk-mm">00</span></div>
+    <div class="clock-divider">
+      <div class="clock-line"></div>
+      <div class="clock-pip"></div>
+    </div>
+    <div class="clock-date" id="clk-date">2026.12.18 // FRI</div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gl");
+      const vidA = document.getElementById("vidBgA");
+      const vidB = document.getElementById("vidBgB");
+      const decks = [vidA, vidB];
+      let activeIdx = 0;
+      let handoff = false;
+      let primedB = false;
+      const clockWidget = document.getElementById("clock-widget");
+      const clkHH = document.getElementById("clk-hh");
+      const clkMM = document.getElementById("clk-mm");
+      const clkSep = document.getElementById("clk-sep");
+      const clkDate = document.getElementById("clk-date");
+
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+
+      if (!gl) {
+        document.body.innerHTML = "<p style='color:#fff;padding:24px;font-family:sans-serif'>WebGL2 not supported</p>";
+        return;
+      }
+
+      const qs = new URLSearchParams(window.location.search);
+
+      const cfg = {
+        vfxMaster: qs.get("vfx") !== "0",
+        chiaroscuroDepth: qs.has("dark") ? parseFloat(qs.get("dark")) : 0.30,
+        contrastPunch: qs.has("contrast") ? parseFloat(qs.get("contrast")) : 0.40,
+        mirrorApparition: qs.has("mirror") ? parseFloat(qs.get("mirror")) : 0.62,
+        moonlightAtmos: qs.has("moon") ? parseFloat(qs.get("moon")) : 0.60,
+        foilSpecular: qs.has("foil") ? parseFloat(qs.get("foil")) : 0.58,
+        candleWineVfx: qs.has("candle") ? parseFloat(qs.get("candle")) : 0.60,
+        audioReactive: qs.get("audio") !== "0",
+        audioSens: 0.65,
+        parallax: qs.has("parallax") ? parseFloat(qs.get("parallax")) : 0.36,
+        idleBreath: true,
+        showClock: qs.get("clock") === "1",
+        clockPos: qs.get("clockPos") || "tl",
+        demoAudio: qs.get("demoAudio") === "1",
+      };
+
+      function applyClockUI() {
+        clockWidget.classList.toggle("hidden", !cfg.showClock);
+        clockWidget.classList.remove("pos-tl", "pos-bl", "pos-br");
+        clockWidget.classList.add("pos-" + (cfg.clockPos || "tl"));
+      }
+      applyClockUI();
+
+      // NOTE: Intentionally DO NOT throttle FPS via applyGeneralProperties(props.fps)!
+      // Keeps native unlocked requestAnimationFrame VSync at 60fps+ on every Wallpaper Engine setup.
+      window.wallpaperPropertyListener = {
+        applyUserProperties(props) {
+          if (props.vfx_master) cfg.vfxMaster = Boolean(props.vfx_master.value);
+          if (props.chiaroscuro_depth) cfg.chiaroscuroDepth = props.chiaroscuro_depth.value / 100.0;
+          if (props.contrast_punch) cfg.contrastPunch = props.contrast_punch.value / 100.0;
+          if (props.mirror_apparition) cfg.mirrorApparition = props.mirror_apparition.value / 100.0;
+          if (props.moonlight_atmos) cfg.moonlightAtmos = props.moonlight_atmos.value / 100.0;
+          if (props.foil_specular) cfg.foilSpecular = props.foil_specular.value / 100.0;
+          if (props.candle_wine_vfx) cfg.candleWineVfx = props.candle_wine_vfx.value / 100.0;
+          if (props.audio_reactive) cfg.audioReactive = Boolean(props.audio_reactive.value);
+          if (props.audio_sensitivity) cfg.audioSens = props.audio_sensitivity.value / 100.0;
+          if (props.parallax_amount) cfg.parallax = props.parallax_amount.value / 100.0;
+          if (props.idle_breath) cfg.idleBreath = Boolean(props.idle_breath.value);
+          if (props.show_clock) { cfg.showClock = Boolean(props.show_clock.value); applyClockUI(); }
+          if (props.clock_pos) { cfg.clockPos = props.clock_pos.value; applyClockUI(); }
+        }
+      };
+
+      const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      function tickClock() {
+        if (!cfg.showClock) return;
+        const d = new Date();
+        clkHH.textContent = String(d.getHours()).padStart(2, "0");
+        clkMM.textContent = String(d.getMinutes()).padStart(2, "0");
+        clkSep.style.opacity = (d.getSeconds() % 2 === 0) ? "1.0" : "0.42";
+        clkDate.textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} // ${DAYS[d.getDay()]}`;
+      }
+      setInterval(tickClock, 500);
+      tickClock();
+
+      // Wallpaper Engine Audio Listener
+      let audioBass = 0.0, audioMid = 0.0, audioHigh = 0.0;
+      if (typeof window.wallpaperRegisterAudioListener === "function") {
+        window.wallpaperRegisterAudioListener((arr) => {
+          if (!arr || arr.length < 64) return;
+          let b = 0, m = 0, h = 0;
+          for (let i = 0; i < 10; i++) b += (arr[i] + arr[i + 64]) * 0.5;
+          for (let i = 10; i < 32; i++) m += (arr[i] + arr[i + 64]) * 0.5;
+          for (let i = 32; i < 64; i++) h += (arr[i] + arr[i + 64]) * 0.5;
+          b = Math.min(1.8, (b / 10.0) * 1.45 * cfg.audioSens);
+          m = Math.min(1.6, (m / 22.0) * 1.35 * cfg.audioSens);
+          h = Math.min(1.5, (h / 32.0) * 1.25 * cfg.audioSens);
+          audioBass += (b - audioBass) * 0.20;
+          audioMid  += (m - audioMid)  * 0.16;
+          audioHigh += (h - audioHigh) * 0.18;
+        });
+      }
+
+      // Smooth mouse position + gentle cursor breeze energy for candle flames
+      let mxT = qs.has("mx") ? parseFloat(qs.get("mx")) : 0.0;
+      let myT = qs.has("my") ? parseFloat(qs.get("my")) : 0.0;
+      let mx = mxT, my = myT, mouseBreeze = 0.0;
+      window.addEventListener("mousemove", (e) => {
+        const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2.0;
+        const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2.0;
+        const speed = Math.hypot(nx - mxT, ny - myT);
+        mouseBreeze = Math.min(1.0, mouseBreeze + speed * 2.4);
+        mxT = nx;
+        myT = ny;
+      }, { passive: true });
+
+      const VS = `#version 300 es
+        precision highp float;
+        const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+        out vec2 vUv;
+        void main() {
+          vec2 p = POS[gl_VertexID];
+          vUv = p * 0.5 + 0.5;
+          vUv.y = 1.0 - vUv.y;
+          gl_Position = vec4(p, 0.0, 1.0);
+        }
+      `;
+
+      // Single-pass Baroque-Gothic Optical Shader v2 (Layers 1-4: Mirror Apparition, Cloud Moonbeams, Foil Specular, Candle Bounce & Wine Caustics)
+      const FS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uVideo;
+        uniform sampler2D uMaskA;  // Opaque RGB: R=Candles+Bounce, G=52deg Moonbeams, B=Liquid Ruby Wine
+        uniform sampler2D uMaskB;  // Opaque RGB: R=Mirror Glass Interior, G=Real Mirror Cracks, B=Foil Metal (X-Axe/Gold/Candelabra/Frame)
+        uniform vec2 uRes;
+        uniform vec2 uVidRes;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uBreeze;
+        uniform float uVfx;
+        uniform float uDark;
+        uniform float uContrast;
+        uniform float uMirror;
+        uniform float uMoon;
+        uniform float uFoil;
+        uniform float uCandle;
+        uniform float uParallax;
+        uniform float uBreath;
+        uniform float uBass;
+        uniform float uMid;
+        uniform float uHigh;
+
+        vec2 hash22(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xx + p3.yz) * p3.zy);
+        }
+
+        vec2 coverUv(vec2 uv) {
+          float scrAsp = uRes.x / max(1.0, uRes.y);
+          float vidAsp = uVidRes.x / max(1.0, uVidRes.y);
+          vec2 s = vec2(1.0);
+          if (scrAsp > vidAsp) s.y = vidAsp / scrAsp;
+          else s.x = scrAsp / vidAsp;
+          return (uv - 0.5) * s + 0.5;
+        }
+
+        // Smooth moving cloud-shadow modulation across 3-4 parallel 52-deg Carpathian moonbeams
+        float moonbeamDensity(vec2 uv, float t) {
+          float crossAxis = uv.x * 0.785 - uv.y * 0.620;
+          float alongAxis = uv.x * 0.620 + uv.y * 0.785;
+          // Static cathedral arch rib structure (3-4 distinct shafts)
+          float ribs = 0.52
+                     + 0.28 * sin(crossAxis * 26.0 + 0.7)
+                     + 0.20 * sin(crossAxis * 47.0 - 1.4);
+          // Slow drifting Carpathian night clouds sweeping across the moon
+          float cloud1 = 0.5 + 0.5 * sin(crossAxis * 7.5 - t * 0.24 + sin(alongAxis * 3.0 - t * 0.08) * 0.55);
+          float cloud2 = 0.5 + 0.5 * sin(crossAxis * 13.0 - t * 0.14 + 2.1);
+          float clouds = mix(0.28, 1.0, smoothstep(0.15, 0.88, cloud1 * 0.65 + cloud2 * 0.35));
+          // Natural distance attenuation along the descending ray
+          float falloff = 1.0 - smoothstep(0.35, 1.08, alongAxis);
+          return clamp(ribs * clouds * (0.45 + 0.55 * falloff), 0.0, 1.25);
+        }
+
+        // Physical silver dust motes: brighten sharply when entering a sunlit moonbeam, dim in cloud shadows!
+        float dustLayer(vec2 uv, float t, float scale, float speed, float seedOff, float aspect, vec2 cursorUv) {
+          // Subtle cursor draft swirl
+          vec2 toCur = uv - cursorUv;
+          float curDist = length(toCur * vec2(aspect, 1.0));
+          vec2 draft = normalize(toCur + 1e-4) * exp(-curDist * 6.5) * 0.012;
+
+          vec2 flow = vec2(-0.54, -0.84) * (t * speed);
+          vec2 p = (uv + draft) * vec2(aspect, 1.0) * scale + flow + vec2(seedOff * 11.7, seedOff * 5.3);
+          vec2 cell = floor(p);
+          vec2 f = fract(p) - 0.5;
+          vec2 rnd = hash22(cell + seedOff * 23.1);
+          if (rnd.x < 0.70) return 0.0;
+          float ph = rnd.y * 6.28318 + t * (1.1 + rnd.x * 2.0);
+          vec2 pos = (rnd - 0.5) * 0.62 + vec2(sin(ph) * 0.12, cos(ph * 0.8) * 0.10);
+          float d = length(f - pos);
+          float rad = 0.038 + 0.026 * rnd.y;
+          float dotVal = 1.0 - smoothstep(rad * 0.32, rad, d);
+          float twinkle = 0.45 + 0.55 * sin(ph * 1.85);
+          return dotVal * twinkle;
+        }
+
+        // Tumbling velvet-crimson rose petals catching cold silver moonlight rim inside bright shafts
+        vec3 rosePetalsLayer(vec2 uv, float t, float scale, float speed, float seedOff, float aspect, float beamLit, vec2 cursorUv) {
+          vec2 toCur = uv - cursorUv;
+          float curDist = length(toCur * vec2(aspect, 1.0));
+          vec2 draft = normalize(toCur + 1e-4) * exp(-curDist * 5.0) * 0.018;
+
+          vec2 flow = vec2(-0.55, -0.83) * (t * speed);
+          vec2 p = (uv + draft) * vec2(aspect, 1.0) * scale + flow + vec2(seedOff * 7.13, seedOff * 3.71);
+          vec2 cell = floor(p);
+          vec2 f = fract(p) - 0.5;
+
+          vec3 acc = vec3(0.0);
+          for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+              vec2 c = cell + vec2(float(dx), float(dy));
+              vec2 rnd = hash22(c + seedOff * 19.3);
+              if (rnd.x < 0.845) continue;
+              float phase = rnd.y * 6.28318 + t * (0.85 + rnd.x * 1.05);
+              vec2 center = vec2(float(dx), float(dy)) + (rnd - 0.5) * 0.52
+                          + vec2(sin(phase) * 0.16, cos(phase * 0.7) * 0.08);
+              vec2 d = f - center;
+              float ang = phase * 0.82 + rnd.x * 3.14;
+              float ca = cos(ang), sa = sin(ang);
+              vec2 rd = vec2(ca * d.x - sa * d.y, sa * d.x + ca * d.y);
+              float tumble = 0.34 + 0.66 * abs(sin(phase * 1.12));
+              vec2 q = vec2(rd.x / 0.112, rd.y / (0.060 * tumble));
+              q.y -= 0.14 * q.x * q.x;
+              float dist = length(q);
+              float shape = 1.0 - smoothstep(0.68, 1.08, dist);
+              if (shape > 0.001) {
+                float rim = smoothstep(0.28, 0.96, rd.x / 0.112 + 0.5);
+                vec3 darkVelvet = vec3(0.32, 0.020, 0.055);
+                vec3 litCrimson = vec3(0.84, 0.12, 0.22);
+                vec3 moonRim    = vec3(0.76, 0.84, 1.00) * (rim * beamLit * 0.42);
+                vec3 pCol = mix(darkVelvet, litCrimson, rim * (0.45 + 0.55 * beamLit)) + moonRim;
+                acc += pCol * shape;
+              }
+            }
+          }
+          return acc;
+        }
+
+        // Haunted Grok Ø Singularity Eclipse SDF deep inside the cracked Baroque silver mirror
+        vec3 mirrorSingularityApparition(vec2 uv, float t, float aspect, vec2 mouse, float bass) {
+          // Mirror center & -19 deg oval plane tilt, with recessed depth parallax inside the glass
+          vec2 mCenter = vec2(0.896, 0.365) + mouse * vec2(0.006, 0.004);
+          vec2 d = (uv - mCenter) * vec2(aspect, 1.0);
+          float a = radians(19.0);
+          float ca = cos(a), sa = sin(a);
+          // Foreshorten horizontally to match the wall-angled Baroque mirror perspective
+          vec2 mp = vec2((ca * d.x - sa * d.y) * 1.52, sa * d.x + ca * d.y);
+
+          float r = length(mp);
+          // Slow breathing eclipse radius
+          float breathR = 0.064 + 0.0022 * sin(t * 0.75) + bass * 0.0025;
+          // Razor-delicate singularity ring + soft atmospheric eclipse corona
+          float ringCore = exp(-abs(r - breathR) * 195.0);
+          float ringHalo = exp(-abs(r - breathR) * 32.0) * 0.42;
+
+          // Iconic diagonal slash of Grok Ø (angled ~40 deg across the ring)
+          float sAng = radians(-40.0);
+          vec2 sp = vec2(cos(sAng) * mp.x - sin(sAng) * mp.y, sin(sAng) * mp.x + cos(sAng) * mp.y);
+          float slashLen = smoothstep(breathR * 1.58, breathR * 1.25, abs(sp.x));
+          float slashCore = exp(-abs(sp.y) * 175.0) * slashLen;
+          float slashHalo = exp(-abs(sp.y) * 36.0) * slashLen * 0.36;
+
+          // Subtle rotating crescent accent along the eclipse rim
+          float theta = atan(mp.y, mp.x);
+          float rimSweep = 0.58 + 0.42 * sin(theta - t * 0.55);
+
+          // Ghostly appearance cycle (never garish — emerges softly from the mirror shadows!)
+          float tide = 0.36 + 0.38 * (0.5 + 0.5 * sin(t * 0.68 - 0.6)) + bass * 0.35;
+          vec3 goldCore = vec3(0.98, 0.80, 0.46);
+          vec3 crimsonCorona = vec3(0.88, 0.12, 0.24);
+          vec3 sig = goldCore * ((ringCore * rimSweep + slashCore * 0.92) * 0.72)
+                   + crimsonCorona * ((ringHalo * (0.6 + 0.4 * rimSweep) + slashHalo) * 0.62);
+          return sig * clamp(tide, 0.20, 1.15);
+        }
+
+        void main() {
+          vec2 uv0 = coverUv(vUv);
+          float aspect = uVidRes.x / max(1.0, uVidRes.y);
+          vec2 cursorUv = uMouse * 0.5 + 0.5;
+
+          // Unified zero-tear 3D subtle parallax + quiet castle camera breath
+          float zZoom = 1.0 + 0.017 * uParallax + (uBreath > 0.5 ? 0.0040 * sin(uTime * 0.52) : 0.0);
+          vec2 breathOff = (uBreath > 0.5)
+            ? vec2(sin(uTime * 0.35) * 0.0020, cos(uTime * 0.28) * 0.0014)
+            : vec2(0.0);
+          vec2 parOff = -uMouse * (0.0080 * uParallax);
+          vec2 uv = (uv0 - 0.5) / zZoom + 0.5 + parOff + breathOff;
+          uv = clamp(uv, 0.001, 0.999);
+
+          vec3 col = texture(uVideo, uv).rgb;
+          // Lightweight AMD FidelityFX-style CAS sharpening (preserves 1:1 4K anime line crispness)
+          if (uVfx > 0.5) {
+            vec2 px = 1.0 / max(uVidRes, vec2(1920.0, 1080.0));
+            vec3 n = texture(uVideo, uv + vec2(0.0, -px.y)).rgb;
+            vec3 s = texture(uVideo, uv + vec2(0.0,  px.y)).rgb;
+            vec3 e = texture(uVideo, uv + vec2( px.x, 0.0)).rgb;
+            vec3 w = texture(uVideo, uv + vec2(-px.x, 0.0)).rgb;
+            vec3 mn = min(col, min(min(n, s), min(e, w)));
+            vec3 mx = max(col, max(max(n, s), max(e, w)));
+            vec3 amp = clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.001)), 0.0, 1.0);
+            vec3 wt = -0.115 * sqrt(amp);
+            col = clamp((col + (n + s + e + w) * wt) / (1.0 + 4.0 * wt), 0.0, 1.0);
+          }
+
+          vec3 mskA = texture(uMaskA, uv).rgb; // R=Candles+Bounce, G=Moonbeams, B=Ruby Wine
+          vec3 mskB = texture(uMaskB, uv).rgb; // R=Mirror Glass, G=Real Cracks, B=Foil Metal
+
+          if (uVfx > 0.5) {
+            float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+
+            // 0. Caravaggio Baroque Chiaroscuro Tone Sculptor (deep velvety shadows, protected highlights)
+            if (uDark > 0.001) {
+              float darkW = 1.0 - smoothstep(0.06, 0.58, lum);
+              col *= (1.0 - uDark * 0.32 * darkW);
+            }
+            if (uContrast > 0.001) {
+              vec3 sCurve = col * col * (3.0 - 2.0 * col);
+              col = mix(col, sCurve, uContrast * 0.26);
+            }
+
+            // =================================================================
+            // LAYER 2: 52-deg Carpathian Cold Moonbeams + Moving Cloud Shadows + Physically Lit Dust & Petals
+            // =================================================================
+            if (uMoon > 0.001) {
+              float beam = moonbeamDensity(uv, uTime);
+              // Volumetric cold silver-blue shafts shifting gently as clouds pass the moon
+              vec3 shaftGlow = vec3(0.54, 0.74, 1.00) * (mskA.g * beam * uMoon * 0.105);
+              col += shaftGlow * (1.0 - col * 0.45);
+
+              // Fine silver-blue dust motes lighting up physically as they cross bright moonbeams
+              float d1 = dustLayer(uv, uTime, 14.5, 0.20, 1.3, aspect, cursorUv);
+              float d2 = dustLayer(uv, uTime, 25.0, 0.13, 4.7, aspect, cursorUv);
+              float dustBeam = (0.18 + 0.92 * beam) * smoothstep(0.04, 0.50, mskA.g);
+              col += vec3(0.86, 0.93, 1.00) * ((d1 * 0.78 + d2 * 0.58) * dustBeam * uMoon * 0.54);
+
+              // Tumbling dark velvet-crimson rose petals (strictly avoiding Grok's face!)
+              float faceSafe = smoothstep(0.095, 0.21, length((uv - vec2(0.60, 0.20)) * vec2(aspect, 1.0)));
+              float petalZone = (0.28 + 0.72 * smoothstep(0.0, 0.42, mskA.g)) * faceSafe;
+              float beamLit = clamp(beam * smoothstep(0.05, 0.55, mskA.g), 0.0, 1.0);
+              vec3 pFar  = rosePetalsLayer(uv, uTime, 6.2, 0.13, 2.1, aspect, beamLit, cursorUv);
+              vec3 pNear = rosePetalsLayer(uv, uTime, 3.6, 0.22, 7.9, aspect, beamLit, cursorUv);
+              vec3 petals = (pFar * 0.54 + pNear * 0.80) * petalZone * uMoon;
+              col = mix(col, col * 0.40 + petals * 0.92, clamp(length(petals) * 0.92, 0.0, 0.76));
+            }
+
+            // =================================================================
+            // LAYER 1: Cracked Baroque Silver Mirror — Real Crack Glint + Haunted Grok Ø Eclipse Apparition
+            // =================================================================
+            if (uMirror > 0.001 && (mskB.r > 0.003 || mskB.g > 0.003)) {
+              // 1a) Haunted Grok Ø singularity eclipse breathing deep inside dark mirror glass
+              float darkGlass = 1.0 - smoothstep(0.18, 0.62, lum);
+              vec3 apparition = mirrorSingularityApparition(uv, uTime, aspect, uMouse, uBass);
+              col += apparition * (mskB.r * darkGlass * uMirror * 0.88);
+
+              // 1b) Cold silver moonlight wave sweeping lazily across the REAL painted spiderweb mirror cracks
+              float crackCoord = uv.x * 0.82 + uv.y * 0.57;
+              float sweepPos = fract(uTime * 0.11 + uMouse.x * 0.18);
+              float sweepBand = exp(-pow((crackCoord - (0.88 + (sweepPos - 0.5) * 0.55)) * 16.0, 2.0));
+              float crackShimmer = (0.24 + 0.86 * sweepBand + uHigh * 0.35);
+              col += vec3(0.76, 0.88, 1.00) * (mskB.g * crackShimmer * uMirror * 0.46);
+            }
+
+            // =================================================================
+            // LAYER 3: Mouse-Angle Anisotropic Foil Specular (X-Axe, Ø Gold, Candelabra, Mirror Frame) + Sapphire Eyes
+            // =================================================================
+            if (uFoil > 0.001) {
+              if (mskB.b > 0.004) {
+                // Tilted-tarot-card specular normal sweep driven by mouse angle + slow autonomous drift
+                float foilAxis = uv.x * 0.74 - uv.y * 0.67;
+                float angleTarget = 0.12 + uMouse.x * 0.44 - uMouse.y * 0.22 + sin(uTime * 0.32) * 0.16;
+                float d1 = foilAxis - angleTarget;
+                float d2 = foilAxis - (angleTarget - 0.42);
+                float glint1 = exp(-d1 * d1 * 62.0);
+                float glint2 = exp(-d2 * d2 * 95.0) * 0.55;
+                float foilEnv = (0.14 + 0.92 * glint1 + glint2) * (1.0 + uHigh * 0.42);
+
+                // Warm antique champagne-gold on X-axe & Ø hardware, cool silver-gold on candelabra & mirror frame
+                float isGoldHero = smoothstep(0.42, 0.58, uv.x) * (1.0 - smoothstep(0.81, 0.86, uv.x));
+                vec3 foilCol = mix(vec3(0.90, 0.90, 0.88), vec3(1.00, 0.84, 0.52), isGoldHero);
+                col += foilCol * (mskB.b * foilEnv * uFoil * 0.44) * (1.0 - col * 0.38);
+              }
+
+              // Live-tracked Sapphire-Blue Eye Jewel Catchlight (tracks subtle breathing & mouse angle!)
+              float eL = 1.0 - smoothstep(0.011, 0.020, length((uv - vec2(0.587, 0.175)) * vec2(aspect, 1.0)));
+              float eR = 1.0 - smoothstep(0.011, 0.020, length((uv - vec2(0.621, 0.197)) * vec2(aspect, 1.0)));
+              float eyeMask = max(eL, eR);
+              if (eyeMask > 0.001) {
+                float blueDom = clamp((col.b - max(col.r, col.g) * 0.82) * 5.2, 0.0, 1.0);
+                float eyePulse = 0.68 + 0.32 * sin(uTime * 2.5 + uMouse.x * 1.4) + uHigh * 0.55 + uBass * 0.22;
+                col += vec3(0.24, 0.58, 1.00) * (eyeMask * blueDom * uFoil * eyePulse * 0.46);
+              }
+            }
+
+            // =================================================================
+            // LAYER 4: Caravaggio 2400K Candlelight Warm Bounce + Foreground Bokeh Glow + Ruby Wine Caustics
+            // =================================================================
+            if (uCandle > 0.001) {
+              // 4a) Multi-harmonic organic candle flutter (+ subtle mouse breeze!)
+              if (mskA.r > 0.003) {
+                float breezeOsc = sin(uTime * 19.5) * uBreeze * 0.10;
+                float flk = 0.85
+                          + 0.09 * sin(uTime * 5.1 + uv.x * 12.0)
+                          + 0.05 * sin(uTime * 11.4 + uv.y * 8.5)
+                          + 0.035 * cos(uTime * 16.9 - uv.x * 19.0)
+                          + breezeOsc;
+                float audioWarm = 1.0 + uMid * 0.36 + uBass * 0.16;
+                float core = pow(mskA.r, 2.3);
+                float bounce = mskA.r * (1.0 - core * 0.55);
+                // Wide soft Caravaggio amber bounce + luminous flame core + foreground bokeh warmth
+                vec3 warmAdd = vec3(1.00, 0.56, 0.18) * (bounce * uCandle * flk * audioWarm * 0.24)
+                             + vec3(1.00, 0.86, 0.58) * (core * uCandle * flk * audioWarm * 0.22);
+                col += warmAdd * (1.0 - col * 0.52);
+              }
+
+              // 4b) Liquid Ruby-Crimson Wine Caustics & Crystal Rim Shimmer (tilted goblet + spilled velvet wine)
+              if (mskA.b > 0.004) {
+                vec2 wp = uv * vec2(aspect, 1.0) * 52.0;
+                float c1 = sin(wp.x * 1.1 + uTime * 2.4 + sin(wp.y * 0.9 - uTime * 1.8));
+                float c2 = sin(wp.y * 1.3 - uTime * 2.1 + cos(wp.x * 0.8 + uTime * 1.5));
+                float caustic = pow(clamp(0.5 + 0.5 * (c1 * c2), 0.0, 1.0), 3.0);
+                float wineLift = 0.32 + 0.68 * caustic + uBass * 0.38;
+                vec3 rubySpec = vec3(1.00, 0.16, 0.28) * (wineLift * 0.34)
+                              + vec3(1.00, 0.78, 0.56) * (pow(caustic, 2.2) * 0.24);
+                col += rubySpec * (mskA.b * uCandle);
+              }
+            }
+
+            // Ultra-subtle museum dark Baroque vignette
+            float vig = 1.0 - dot((vUv - 0.5) * 1.14, (vUv - 0.5) * 1.14) * 0.22;
+            col *= clamp(vig, 0.74, 1.0);
+          }
+
+          fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s) || "Shader compile error");
+        }
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(prog) || "Program link error");
+      }
+      gl.useProgram(prog);
+
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+
+      function makeTex(unit) {
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+        return tex;
+      }
+
+      const texVid = makeTex(0);
+      const texMaskA = makeTex(1);
+      const texMaskB = makeTex(2);
+
+      const uLoc = {
+        uVideo: gl.getUniformLocation(prog, "uVideo"),
+        uMaskA: gl.getUniformLocation(prog, "uMaskA"),
+        uMaskB: gl.getUniformLocation(prog, "uMaskB"),
+        uRes: gl.getUniformLocation(prog, "uRes"),
+        uVidRes: gl.getUniformLocation(prog, "uVidRes"),
+        uTime: gl.getUniformLocation(prog, "uTime"),
+        uMouse: gl.getUniformLocation(prog, "uMouse"),
+        uBreeze: gl.getUniformLocation(prog, "uBreeze"),
+        uVfx: gl.getUniformLocation(prog, "uVfx"),
+        uDark: gl.getUniformLocation(prog, "uDark"),
+        uContrast: gl.getUniformLocation(prog, "uContrast"),
+        uMirror: gl.getUniformLocation(prog, "uMirror"),
+        uMoon: gl.getUniformLocation(prog, "uMoon"),
+        uFoil: gl.getUniformLocation(prog, "uFoil"),
+        uCandle: gl.getUniformLocation(prog, "uCandle"),
+        uParallax: gl.getUniformLocation(prog, "uParallax"),
+        uBreath: gl.getUniformLocation(prog, "uBreath"),
+        uBass: gl.getUniformLocation(prog, "uBass"),
+        uMid: gl.getUniformLocation(prog, "uMid"),
+        uHigh: gl.getUniformLocation(prog, "uHigh"),
+      };
+      gl.uniform1i(uLoc.uVideo, 0);
+      gl.uniform1i(uLoc.uMaskA, 1);
+      gl.uniform1i(uLoc.uMaskB, 2);
+
+      function loadMask(src, unit, tex) {
+        const img = new Image();
+        img.onload = () => {
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        };
+        img.src = src;
+      }
+      loadMask("vfx_masks.png", 1, texMaskA);
+      loadMask("vfx_masks_b.png", 2, texMaskB);
+
+      const fallbackImg = new Image();
+      let vidReady = false;
+      fallbackImg.onload = () => {
+        if (!vidReady) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texVid);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fallbackImg);
+        }
+      };
+      fallbackImg.src = "preview.jpg";
+
+      function startPlayback() {
+        const cur = decks[activeIdx];
+        cur.play().catch(() => {});
+        if (!primedB && vidB.readyState >= 2) {
+          primedB = true;
+          // Warm-prime standby hardware VP9 decoder at frame 0 so handoff has 0.00ms seek stall!
+          vidB.play().then(() => {
+            if (activeIdx === 0 && !handoff) {
+              vidB.pause();
+              vidB.currentTime = 0;
+            }
+          }).catch(() => {});
+        }
+      }
+      vidA.addEventListener("canplay", startPlayback);
+      vidB.addEventListener("canplay", startPlayback);
+      window.addEventListener("click", startPlayback, { once: true });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          handoff = false;
+          decks[activeIdx].play().catch(() => {});
+        }
+      });
+      // Safety fallback if a deck ever reaches ended (e.g. waking from sleep/pause)
+      decks.forEach((v, idx) => {
+        v.addEventListener("ended", () => {
+          if (idx === activeIdx) {
+            const nxt = decks[1 - activeIdx];
+            if (nxt.readyState >= 2) {
+              activeIdx = 1 - activeIdx;
+              handoff = false;
+              nxt.play().catch(() => {});
+              v.pause();
+              v.currentTime = 0;
+            } else {
+              v.currentTime = 0;
+              v.play().catch(() => {});
+            }
+          }
+        });
+      });
+      startPlayback();
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3.0);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let lastNow = performance.now();
+      let simTime = 0.0;
+
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+        lastNow = now;
+        simTime += dt;
+
+        mx += (mxT - mx) * 0.07;
+        my += (myT - my) * 0.07;
+        mouseBreeze = Math.max(0.0, mouseBreeze - dt * 1.4);
+
+        let effBass = cfg.audioReactive ? audioBass : 0.0;
+        let effMid  = cfg.audioReactive ? audioMid  : 0.0;
+        let effHigh = cfg.audioReactive ? audioHigh : 0.0;
+        if (cfg.demoAudio) {
+          const p = simTime;
+          effBass = 0.25 + 0.55 * Math.pow(Math.max(0, Math.sin(p * 3.14)), 4.0);
+          effMid  = 0.30 + 0.30 * (0.5 + 0.5 * Math.sin(p * 2.1));
+          effHigh = 0.24 + 0.44 * (0.5 + 0.5 * Math.sin(p * 5.2));
+        }
+
+        // Dual-Deck Zero-Stall Pre-Cued Looper (eliminates CEF single-video EOF seek freeze!)
+        let curVid = decks[activeIdx];
+        const nxtVid = decks[1 - activeIdx];
+        const dur = (curVid.duration && isFinite(curVid.duration) && curVid.duration > 1.0) ? curVid.duration : 5.0;
+
+        if (!handoff && curVid.readyState >= 2 && curVid.currentTime >= dur - 0.050) {
+          handoff = true;
+          if (nxtVid.currentTime > 0.05) nxtVid.currentTime = 0;
+          nxtVid.play().catch(() => {});
+        }
+        if (handoff) {
+          const nxtReady = nxtVid.readyState >= 2 && !nxtVid.paused && nxtVid.currentTime > 0.0005;
+          const curDone = curVid.ended || curVid.currentTime >= dur - 0.008;
+          if ((nxtReady && curVid.currentTime >= dur - 0.018) || (curDone && nxtVid.readyState >= 2)) {
+            const oldVid = curVid;
+            activeIdx = 1 - activeIdx;
+            curVid = decks[activeIdx];
+            handoff = false;
+            // Defer old deck rewind by 120ms so ZERO seek/decoder flush occurs on the exact swap frame!
+            setTimeout(() => {
+              if (decks[activeIdx] !== oldVid) {
+                oldVid.pause();
+                try { oldVid.currentTime = 0; } catch (_) {}
+              }
+            }, 120);
+          }
+        }
+
+        if (curVid.readyState >= 2 && curVid.videoWidth > 0) {
+          vidReady = true;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texVid);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, curVid);
+        }
+
+        gl.uniform2f(uLoc.uRes, canvas.width, canvas.height);
+        gl.uniform2f(uLoc.uVidRes, curVid.videoWidth || 3840, curVid.videoHeight || 2160);
+        gl.uniform1f(uLoc.uTime, simTime);
+        gl.uniform2f(uLoc.uMouse, mx, my);
+        gl.uniform1f(uLoc.uBreeze, mouseBreeze);
+        gl.uniform1f(uLoc.uVfx, cfg.vfxMaster ? 1.0 : 0.0);
+        gl.uniform1f(uLoc.uDark, cfg.chiaroscuroDepth);
+        gl.uniform1f(uLoc.uContrast, cfg.contrastPunch);
+        gl.uniform1f(uLoc.uMirror, cfg.mirrorApparition);
+        gl.uniform1f(uLoc.uMoon, cfg.moonlightAtmos);
+        gl.uniform1f(uLoc.uFoil, cfg.foilSpecular);
+        gl.uniform1f(uLoc.uCandle, cfg.candleWineVfx);
+        gl.uniform1f(uLoc.uParallax, cfg.parallax);
+        gl.uniform1f(uLoc.uBreath, cfg.idleBreath ? 1.0 : 0.0);
+        gl.uniform1f(uLoc.uBass, effBass);
+        gl.uniform1f(uLoc.uMid, effMid);
+        gl.uniform1f(uLoc.uHigh, effHigh);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
