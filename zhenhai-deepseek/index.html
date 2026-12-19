@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>Mega Project // 01 — 镇海-Deepseek (ZHENHAI-DEEPSEEK)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070B11;
+    user-select: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #070B11;
+    overflow: hidden;
+  }
+  #sceneLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: center center;
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+  #stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 2;
+    pointer-events: none;
+  }
+  /* Native GPU-accelerated on-screen 4K60 video layer (prevents CEF off-screen decoder throttle & loop freeze!) */
+  #vidA {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    pointer-events: none;
+    background: #070B11;
+  }
+  /* Minimal unobtrusive preview bar ONLY shown in interactive ?preview=1 mode */
+  #previewBar {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 99;
+    display: none;
+    gap: 10px;
+    align-items: center;
+    background: rgba(10, 15, 22, 0.82);
+    border: 1px solid rgba(190, 214, 240, 0.25);
+    padding: 8px 14px;
+    color: #DCE8F6;
+    font: 600 13px/1.2 "Bahnschrift", sans-serif;
+    letter-spacing: 0.06em;
+    backdrop-filter: blur(8px);
+  }
+  #previewBar button {
+    background: rgba(232, 114, 34, 0.16);
+    border: 1px solid rgba(232, 114, 34, 0.65);
+    color: #F4F8FC;
+    padding: 5px 10px;
+    cursor: pointer;
+    font: 600 12px "Bahnschrift", sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sceneLayer">
+    <video id="vidA" src="./assets/bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+    <canvas id="mainCanvas"></canvas>
+    <canvas id="glCanvas" style="display:none;"></canvas>
+  </div>
+</div>
+<audio id="pvAudio" preload="auto"></audio>
+
+<div id="previewBar">
+  <button id="btnPlay">PLAY PV + CYMATICS</button>
+  <button id="btnReplayIntro">REPLAY INTRO</button>
+  <span id="timeReadout">00.00s</span>
+</div>
+
+<script src="./zhenhai_3d_refinery.js"></script>
+<script src="./constructivist_overlay.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const QS = new URLSearchParams(window.location.search);
+  const MODE = QS.get('mode') || 'wallpaper'; // 'wallpaper' | 'pv'
+  const DETERMINISTIC = QS.get('det') === '1'; // headless frame-by-frame PV capture!
+  const HIDE_REAL_BG = QS.get('bg') === 'none'; // for hybrid offline 4K60 video compositing!
+  const RENDER_W = parseInt(QS.get('w') || '0', 10);
+  const RENDER_H = parseInt(QS.get('h') || '0', 10);
+
+  const sceneLayer = document.getElementById('sceneLayer');
+  const mainCanvas = document.getElementById('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d', { alpha: true });
+  const glCanvas = document.getElementById('glCanvas');
+  const vidA = document.getElementById('vidA');
+  const pvAudio = document.getElementById('pvAudio');
+
+  // Offscreen buffers for silky darkroom optical reveal (ZERO harsh white flash!)
+  const realBuf = document.createElement('canvas');
+  const realCtx = realBuf.getContext('2d');
+  const wireBuf = document.createElement('canvas');
+  const wireCtx = wireBuf.getContext('2d');
+
+  // User-configurable Wallpaper Engine settings (Default = Layout A!)
+  const cfg = {
+    layout: QS.get('layout') || 'A', // 'A' | 'B' | 'C' | 'none'
+    introEnabled: QS.get('intro') !== '0',
+    parallaxStrength: 1.0,
+    beaconsEnabled: true,
+    audioReact: true,
+    showTitleBlock: true,
+    showTowerCallouts: true,
+    showGridLines: true,
+    showBgText: true,
+    loopVideoSrc: QS.get('video') || './assets/bg_4k.webm',
+  };
+
+  // Load static assets
+  const imgMaster = new Image();
+  const imgMask = new Image();
+  const imgWire = new Image();
+  const imgWhale = new Image();
+  let assetsReady = 0;
+  function loadImg(img, src) {
+    img.onload = () => { assetsReady++; };
+    img.onerror = () => { assetsReady++; console.warn('Asset fallback:', src); };
+    img.src = src;
+  }
+  loadImg(imgMaster, './assets/zhenhai_master_2k.jpg');
+  loadImg(imgMask, './assets/sky_behind_mask_2k.png');
+  loadImg(imgWire, './assets/zhenhai_blueprint_wire_2k.png');
+  loadImg(imgWhale, './assets/deepseek_whale.png');
+
+  // Sizing helper
+  let W = 1920, H = 1080;
+  let glRenderer = null;
+  let overlayMgr = null;
+
+  function resizeStage() {
+    if (RENDER_W > 0 && RENDER_H > 0) {
+      W = RENDER_W;
+      H = RENDER_H;
+    } else {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.round(window.innerWidth * dpr);
+      H = Math.round(window.innerHeight * dpr);
+    }
+    mainCanvas.width = W;
+    mainCanvas.height = H;
+    glCanvas.width = W;
+    glCanvas.height = H;
+    realBuf.width = W;
+    realBuf.height = H;
+    wireBuf.width = W;
+    wireBuf.height = H;
+    if (!glRenderer) glRenderer = new window.Zhenhai3DBlueprintRenderer(glCanvas);
+    if (!overlayMgr) overlayMgr = new window.ConstructivistOverlayManager(W, H);
+    else overlayMgr.resize(W, H);
+  }
+  resizeStage();
+  window.addEventListener('resize', () => {
+    if (!(RENDER_W > 0 && RENDER_H > 0)) resizeStage();
+  });
+
+  // Math utilities
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeInOutCubic = (t) => {
+    const u = clamp(t, 0, 1);
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  };
+  const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+  const vecLerp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+  // Smooth multi-waypoint 3D camera spline
+  function evalCameraPath(tNorm, waypoints) {
+    if (tNorm <= waypoints[0].t) return waypoints[0];
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const a = waypoints[i], b = waypoints[i + 1];
+      if (tNorm <= b.t) {
+        const local = easeInOutCubic((tNorm - a.t) / Math.max(1e-5, b.t - a.t));
+        return {
+          eye: vecLerp(a.eye, b.eye, local),
+          target: vecLerp(a.target, b.target, local),
+          up: vecLerp(a.up, b.up, local),
+          fov: lerp(a.fov, b.fov, local),
+        };
+      }
+    }
+    return waypoints[waypoints.length - 1];
+  }
+
+  // ============================================================================
+  // CHOREOGRAPHED 2D BLUEPRINT -> 3D ZHENHAI REFINERY CAMERA WAYPOINTS
+  //   tNorm 0.00 -> 0.51 : Pure orthographic-like 2D Plan Blueprint (straight top-down!)
+  //   tNorm 0.51 -> 0.74 : First bass lift — pitch tilts down, 3D towers extrude out of Earth-PCB!
+  //   tNorm 0.74 -> 0.94 : Majestic low-altitude glide sweeping along pipe racks & tank farms
+  //   tNorm 0.94 -> 1.00 : Low-angle 24mm hero upward look locking Hero Unit-01 & Unit-02 to right half!
+  // ============================================================================
+  const BLUEPRINT_CAM_KEYS = [
+    { t: 0.00, eye: [2.0, -3.5, 116.0],  target: [2.0, -3.4, 0.0],   up: [0, 1, 0],     fov: 46 },
+    { t: 0.28, eye: [2.0, 2.0, 112.0],   target: [2.0, 2.1, 0.0],    up: [0, 1, 0],     fov: 46 },
+    { t: 0.51, eye: [3.0, 3.0, 108.0],   target: [3.0, 3.1, 0.0],    up: [0, 1, 0],     fov: 46 },
+    // 2D -> 3D dramatic pitch tilt synchronized with t=23.9s bass impact!
+    { t: 0.67, eye: [-20.0, -45.0, 32.0], target: [6.0, 3.0, 7.5],   up: [0, 0, 1],     fov: 48 },
+    // Second bass lift (t=34.15s): sweep low across glowing wireframe pipe-rack boulevard
+    { t: 0.84, eye: [-24.0, -30.0, 11.5], target: [5.5, 1.5, 11.5],  up: [0, 0, 1],     fov: 51 },
+    // Final low-angle 24mm harbor seawall stance locking Hero Unit-01 onto x~70% (2668/3840) & Unit-02 onto x~81%!
+    { t: 0.95, eye: [-14.2, -25.0, 4.4],  target: [-3.8, -1.0, 11.8], up: [0, 0, 1],    fov: 54 },
+    { t: 1.00, eye: [-13.4, -24.2, 4.1],  target: [-4.2, -0.8, 12.0], up: [0, 0, 1],    fov: 54 },
+  ];
+
+  // Real 6-Unit Sinopec Zhenhai Refining & Chemical Modular CAD Callout Landmarks (zero overlap!)
+  const ZHENHAI_MODULES = [
+    { code: 'MOD-06 // SUANSHAN JETTY', spec: 'VLCC 300,000 DWT + PIPE BUS', world: [-6.0, -31.5, 0.5], drawAt: 0.10, labelRight: true },
+    { code: 'MOD-01 // CDU · VDU',      spec: '11 MTPA DISTILLATION TRAIN',  world: [-26.0, 2.0, 0.5],  drawAt: 0.28, labelRight: false },
+    { code: 'MOD-02 // FCCU CORE',      spec: 'TWIN CONVERTER + UNIT-01',    world: [1.5, 4.5, 0.5],    drawAt: 0.44, labelRight: false },
+    { code: 'MOD-03 // ETHYLENE 2.5M',  spec: '10-FURNACE CRACKER ARRAY',    world: [22.8, -12.5, 0.5], drawAt: 0.58, labelRight: true },
+    { code: 'MOD-04 // PDH · CCR · PX', spec: '600KT NEW MATERIALS ZONE',    world: [4.5, 25.0, 0.5],   drawAt: 0.74, labelRight: true },
+    { code: 'MOD-05 // TANK FARMS',     spec: 'CRUDE FLOATING + LPG SPHERE', world: [45.0, 9.5, 0.5],   drawAt: 0.85, labelRight: true },
+  ];
+
+  // ============================================================================
+  // NATIVE GPU-ACCELERATED LOOP VIDEO PLAYER + WATCHDOG (Wallpaper Engine CEF)
+  // ============================================================================
+  let videoReady = false;
+  let isPausedByWE = false;
+  let lastPlayKickTs = 0;
+
+  function initNativeLoopVideo() {
+    if (DETERMINISTIC) return;
+    if (QS.get('video')) {
+      vidA.src = cfg.loopVideoSrc;
+    }
+    vidA.loop = true;
+    vidA.muted = true;
+    vidA.autoplay = true;
+    vidA.playsInline = true;
+
+    const tryPlay = () => {
+      if (isPausedByWE) return;
+      const p = vidA.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+
+    vidA.addEventListener('loadeddata', () => {
+      videoReady = true;
+      tryPlay();
+    });
+    vidA.addEventListener('canplay', () => {
+      videoReady = true;
+      tryPlay();
+    });
+    // Hard safety net: if CEF ever fires 'ended' despite loop=true, immediately rewind & resume
+    vidA.addEventListener('ended', () => {
+      try { vidA.currentTime = 0; } catch (_) {}
+      tryPlay();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !isPausedByWE) tryPlay();
+    });
+
+    if (vidA.readyState >= 2) {
+      videoReady = true;
+      tryPlay();
+    }
+  }
+
+  function tickVideoWatchdog() {
+    if (DETERMINISTIC || isPausedByWE) return;
+    const now = performance.now();
+    if (vidA.ended || (vidA.paused && vidA.readyState >= 2)) {
+      if (now - lastPlayKickTs > 400) {
+        lastPlayKickTs = now;
+        if (vidA.ended) {
+          try { vidA.currentTime = 0; } catch (_) {}
+        }
+        vidA.play().catch(() => {});
+      }
+    }
+  }
+
+  // Deterministic image frame override (used by high-speed headless PV renderer for 100% frame-accurate 60fps video!)
+  let detBgImage = null;
+  window.setDeterministicBgImage = function (imgOrCanvas) {
+    detBgImage = imgOrCanvas;
+  };
+
+  function getLiveBackgroundSource() {
+    if (detBgImage) return detBgImage;
+    if (videoReady && vidA.readyState >= 2) return vidA;
+    if (imgMaster.complete && imgMaster.naturalWidth) return imgMaster;
+    return null;
+  }
+
+  // ============================================================================
+  // AUDIO FEATURE SAMPLER (Deterministic Cymatics JSON in PV / Live WE Audio)
+  // ============================================================================
+  let liveAudio = { rms: 0.15, bass: 0.15, mid: 0.15, high: 0.15, onset: 0.0 };
+  function sampleAudioAtTime(tSec) {
+    if (MODE === 'pv' && window.CYMATICS_SYNC) {
+      const s = window.CYMATICS_SYNC;
+      const fi = clamp(Math.round(tSec * s.fps), 0, s.n_frames - 1);
+      return {
+        rms: s.rms[fi] || 0,
+        bass: s.bass[fi] || 0,
+        mid: s.mid[fi] || 0,
+        high: s.high[fi] || 0,
+        onset: s.onset[fi] || 0,
+      };
+    }
+    if (!cfg.audioReact) return { rms: 0, bass: 0, mid: 0, high: 0, onset: 0 };
+    return liveAudio;
+  }
+
+  // Mouse parallax tracking (interactive Wallpaper Engine mode)
+  let mouseNX = 0, mouseNY = 0, smoothMX = 0, smoothMY = 0;
+  window.addEventListener('mousemove', (e) => {
+    mouseNX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    mouseNY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+  });
+
+  // ============================================================================
+  // DARKROOM SILVER-HALIDE OPTICAL REVEAL (ZERO FLASH, ZERO EXPLOSION!)
+  //   Smoothly reveals the 4K60 live scene out of deep blueprint night:
+  //   starts glowing softly from the distillation towers & harbor horizon outward!
+  // ============================================================================
+  function drawDarkroomReveal(ctx, bgSrc, revealProg, camZoom, camFocusX, camFocusY) {
+    const p = clamp(revealProg, 0, 1);
+    if (p <= 0.002 || !bgSrc) return;
+
+    // Render live scene into realBuf (with optional gentle cinematic camera push-in during PV Act IV)
+    realCtx.save();
+    realCtx.clearRect(0, 0, W, H);
+    if (camZoom && Math.abs(camZoom - 1.0) > 0.0005) {
+      const fx = camFocusX * W;
+      const fy = camFocusY * H;
+      realCtx.translate(fx, fy);
+      realCtx.scale(camZoom, camZoom);
+      realCtx.translate(-fx, -fy);
+    }
+    realCtx.drawImage(bgSrc, 0, 0, W, H);
+    realCtx.restore();
+
+    if (p >= 0.998) {
+      ctx.drawImage(realBuf, 0, 0, W, H);
+      return;
+    }
+
+    // Soft multi-zone radial optical exposure from Main Tower (0.70, 0.35) expanding organically!
+    const e = easeInOutCubic(p);
+    realCtx.save();
+    realCtx.globalCompositeOperation = 'destination-in';
+    const cx = W * 0.68, cy = H * 0.40;
+    const maxR = Math.hypot(W, H) * 1.15;
+    const curR = maxR * (0.05 + 1.12 * e);
+    const innerR = curR * 0.38;
+    const grad = realCtx.createRadialGradient(cx, cy, innerR, cx, cy, curR);
+    const coreA = clamp(e * 1.25, 0, 1);
+    const midA = clamp((e - 0.12) * 1.15, 0, 1);
+    const edgeA = clamp((e - 0.55) / 0.45, 0, 1);
+    grad.addColorStop(0.0, `rgba(255,255,255,${coreA.toFixed(3)})`);
+    grad.addColorStop(0.55, `rgba(255,255,255,${midA.toFixed(3)})`);
+    grad.addColorStop(1.0, `rgba(255,255,255,${edgeA.toFixed(3)})`);
+    realCtx.fillStyle = grad;
+    realCtx.fillRect(0, 0, W, H);
+    realCtx.restore();
+
+    ctx.drawImage(realBuf, 0, 0, W, H);
+  }
+
+  // Draw the precision 4K architectural contour blueprint overlay (bridges 3D procedural wireframe -> real scene!)
+  function drawContourBridge(ctx, alpha, sweepX) {
+    if (alpha <= 0.003 || !imgWire.complete || !imgWire.naturalWidth) return;
+    wireCtx.save();
+    wireCtx.clearRect(0, 0, W, H);
+    wireCtx.drawImage(imgWire, 0, 0, W, H);
+    if (sweepX < 0.999) {
+      // Gentle right-to-left architectural contour emergence (from refinery towers -> DeepSeek silhouette!)
+      wireCtx.globalCompositeOperation = 'destination-in';
+      const cutX = W * (1.0 - sweepX);
+      const feather = W * 0.24;
+      const g = wireCtx.createLinearGradient(cutX - feather, 0, cutX + feather, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, 'rgba(255,255,255,1)');
+      wireCtx.fillStyle = g;
+      wireCtx.fillRect(0, 0, W, H);
+    }
+    wireCtx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.drawImage(wireBuf, 0, 0, W, H);
+    ctx.restore();
+  }
+
+  // ============================================================================
+  // MASTER FRAME RENDERER — MODE 'pv' (90.00s John Stanford - Cymatics Flagship)
+  // ============================================================================
+  function renderPVFrame(tSec) {
+    const audio = sampleAudioAtTime(tSec);
+
+    // Deep obsidian blueprint background canvas
+    mainCtx.fillStyle = '#070B11';
+    mainCtx.fillRect(0, 0, W, H);
+
+    // Subtle deep radial ambient slate vignette (rich architectural darkroom feel, never flat black)
+    const bgG = mainCtx.createRadialGradient(W * 0.56, H * 0.45, W * 0.05, W * 0.5, H * 0.5, W * 0.78);
+    bgG.addColorStop(0.0, '#0D1521');
+    bgG.addColorStop(1.0, '#06090F');
+    mainCtx.fillStyle = bgG;
+    mainCtx.fillRect(0, 0, W, H);
+
+    // --------------------------------------------------------------------------
+    // TIMELINE MILESTONES (Locked to measured Cymatics 90s landmarks!):
+    //   00.00s - 23.90s : ACT I  — 2D Plan Blueprint Drafting (Cymatics pulse!)
+    //   23.90s - 44.10s : ACT II — 2D -> 3D Wireframe Zhenhai Extrusion & Glide
+    //   44.10s - 46.70s : ACT III — Quiet Breath Lock & Exact Contour Bridge
+    //   46.70s - 51.40s : ACT IV — Darkroom Silver-Halide Optical Reveal (ZERO FLASH!)
+    //   51.40s - 66.30s : ACT V  — Full-Screen 4K60 Live Immersion + Behind-Tower Parallax
+    //   66.30s - 76.20s : ACT VI — Silky 4K Macro Detail Tour (Steel-Die OIL -> Dual Logos)
+    //   76.20s - 84.00s : ACT VII— Live Constructivist Layout Showcase (A -> B -> C -> A)
+    //   84.00s - 90.00s : ACT VIII— Dignified Mega Project // 01 End Card (hits 86.33s finale!)
+    // --------------------------------------------------------------------------
+    const T_3D_LIFT = 23.90;
+    const T_BREATH  = 44.10;
+    const T_REVEAL  = 46.70;
+    const T_FULL    = 51.40;
+    const T_MACRO1  = 66.30;
+    const T_MACRO2  = 71.30;
+    const T_LAYOUTS = 76.20;
+    const T_ENDCARD = 84.00;
+
+    // 1) Procedural 2D -> 3D WebGL2 Zhenhai Petrochemical Wireframe Layer (0.0s .. 51.0s)
+    let pvDrawProg = 1.35;
+    let pvCamParams = null;
+    if (tSec < 51.5) {
+      // Staggered 6-Module 2D Assembly paced tightly to Cymatics (0.0..22.5s):
+      //   0..3.27s: Grid + Seawall + Suanshan Jetty (0..0.15)
+      //   3.27..21.8s: Central Bus -> CDU/VDU -> FCCU -> Ethylene 10-Furnace -> PDH/CCR -> Tank Farms (0.15..1.08)
+      pvDrawProg =
+        tSec < 3.27
+          ? lerp(0.0, 0.16, easeInOutCubic(tSec / 3.27))
+          : lerp(0.16, 1.18, easeInOutCubic((tSec - 3.27) / 18.8));
+
+      const growProg =
+        tSec < T_3D_LIFT
+          ? 0.0
+          : lerp(0.0, 1.48, easeInOutCubic((tSec - T_3D_LIFT) / 15.5));
+
+      const camT = clamp(tSec / 45.8, 0, 1);
+      const cam = evalCameraPath(camT, BLUEPRINT_CAM_KEYS);
+      const subtleBob = tSec > T_3D_LIFT ? Math.sin(tSec * 0.45) * 0.35 * (1 - smoothstep(42.5, 45.5, tSec)) : 0;
+      const eye = [cam.eye[0], cam.eye[1], cam.eye[2] + subtleBob];
+      const wireFadeOut = 1.0 - smoothstep(45.0, 50.6, tSec);
+      const introFadeIn = smoothstep(0.0, 1.2, tSec);
+
+      pvCamParams = {
+        camEye: eye,
+        camTarget: cam.target,
+        camUp: cam.up,
+        fovDeg: cam.fov,
+      };
+
+      glRenderer.render({
+        ...pvCamParams,
+        drawProg: pvDrawProg,
+        growProg,
+        audioMid: audio.mid,
+        audioBass: audio.bass,
+        time: tSec,
+        masterOpacity: introFadeIn * wireFadeOut,
+      });
+      mainCtx.drawImage(glCanvas, 0, 0, W, H);
+    }
+
+    // 2) Precision Architectural Contour Bridge (42.6s .. 51.0s) — seamlessly locks 3D wireframe to real 4K towers & DeepSeek!
+    if (tSec > 42.4 && tSec < 51.5) {
+      const cIn = smoothstep(42.6, 46.2, tSec);
+      const cOut = 1.0 - smoothstep(47.2, 50.8, tSec);
+      const sweep = smoothstep(42.6, 46.5, tSec);
+      drawContourBridge(mainCtx, cIn * cOut * 0.72, sweep);
+    }
+
+    // 3) Live 4K60 Scene Reveal + Cinematic Camera Tour (46.70s .. 90.00s)
+    let camZoom = 1.0, camFx = 0.5, camFy = 0.5;
+    if (tSec >= T_MACRO1 && tSec < T_LAYOUTS) {
+      if (tSec < T_MACRO2) {
+        // Silky slow push-in toward Hero Steel-Die 'OIL' Can, Right Hand & Blue Eyes (focus ~(0.295, 0.255))
+        const u = smoothstep(T_MACRO1, T_MACRO1 + 2.4, tSec);
+        camZoom = lerp(1.0, 1.92, u);
+        camFx = 0.295;
+        camFy = 0.255;
+      } else {
+        // Graceful pan across Left Chest Official White Whale & Helmet Goggle Navy Whale -> pull back to panorama!
+        const uPan = smoothstep(T_MACRO2, T_MACRO2 + 2.4, tSec);
+        const uPull = smoothstep(T_LAYOUTS - 2.3, T_LAYOUTS, tSec);
+        camFx = lerp(0.295, 0.50, uPan);
+        camFy = lerp(0.255, 0.68, uPan);
+        camZoom = lerp(1.92, 1.58, uPan);
+        camZoom = lerp(camZoom, 1.0, uPull);
+        camFx = lerp(camFx, 0.5, uPull);
+        camFy = lerp(camFy, 0.5, uPull);
+      }
+    }
+
+    const revealProg = smoothstep(T_REVEAL, T_FULL, tSec);
+    if (revealProg > 0.001 && !HIDE_REAL_BG) {
+      const bgSrc = getLiveBackgroundSource();
+      drawDarkroomReveal(mainCtx, bgSrc, revealProg, camZoom, camFx, camFy);
+    }
+
+    // 4) Restrained Tower Aviation Red Beacons (syncs gently once real towers illuminate)
+    if (tSec >= T_REVEAL + 1.2 && camZoom < 1.04) {
+      const bOp = smoothstep(T_REVEAL + 1.2, T_FULL + 0.8, tSec) * (1.0 - smoothstep(T_ENDCARD, T_ENDCARD + 2.0, tSec));
+      overlayMgr.renderBeacons(mainCtx, tSec, bOp);
+    }
+
+    // 5) Blueprint Intro Sheet HUD (0.0s .. 44.8s — cleanly exits right before Layout A claims upper-right sky!)
+    if (tSec < 45.2) {
+      const hudOp = smoothstep(0.0, 1.4, tSec) * (1.0 - smoothstep(43.2, 44.8, tSec));
+      let stageCode = 'PLAN VIEW  //  SCALE 1:2500';
+      let stageProgress = clamp(tSec / T_3D_LIFT, 0, 1) * 0.45;
+      if (tSec >= T_3D_LIFT && tSec < T_BREATH) {
+        stageCode = '3D STRUCTURAL EXTRUSION  //  ELEVATION';
+        stageProgress = 0.45 + clamp((tSec - T_3D_LIFT) / (T_BREATH - T_3D_LIFT), 0, 1) * 0.45;
+      } else if (tSec >= T_BREATH) {
+        stageCode = 'OPTICAL ALIGNMENT  //  LOCKED';
+        stageProgress = 0.90 + clamp((tSec - T_BREATH) / (T_REVEAL - T_BREATH), 0, 1) * 0.10;
+      }
+
+      // Dignified, calm poetic chapters matched to Cymatics phrasing (zero abrupt flash!)
+      let chapterText = '', chapterSub = '', chapterAlpha = 0;
+      if (tSec >= 5.2 && tSec <= 12.2) {
+        chapterText = 'SILICON  ×  STEEL';
+        chapterSub = 'FROM INTEGRATED CIRCUIT TO PETROCHEMICAL MEGACOMPLEX';
+        chapterAlpha = smoothstep(5.2, 6.8, tSec) * (1.0 - smoothstep(10.6, 12.2, tSec));
+      } else if (tSec >= 14.5 && tSec <= 21.8) {
+        chapterText = 'INTEGRATED CIRCUIT ON EARTH';
+        chapterSub = 'ZHENHAI COASTAL BASE  ·  29°59\'N  121°42\'E';
+        chapterAlpha = smoothstep(14.5, 16.0, tSec) * (1.0 - smoothstep(20.2, 21.8, tSec));
+      } else if (tSec >= 27.5 && tSec <= 34.0) {
+        chapterText = 'MEGA PROJECT  //  01';
+        chapterSub = 'ELEVATION CONSTRUCTIVIST WIREFRAME  ·  UNIT-01 & UNIT-02';
+        chapterAlpha = smoothstep(27.5, 29.0, tSec) * (1.0 - smoothstep(32.4, 34.0, tSec));
+      }
+
+      // Project real 6-unit Zhenhai module coordinates onto 2D blueprint sheet (fades smoothly out on 3D lift!)
+      const modOverlayAlpha = 1.0 - smoothstep(T_3D_LIFT - 0.6, T_3D_LIFT + 1.8, tSec);
+      const projectedMods = (modOverlayAlpha > 0.005 && pvCamParams)
+        ? ZHENHAI_MODULES.map((m) => ({
+            ...m,
+            screenPt: glRenderer.projectPoint4K(m.world, pvCamParams),
+          }))
+        : [];
+
+      overlayMgr.renderBlueprintHUD(mainCtx, {
+        hudOpacity: hudOp,
+        tPhase: tSec,
+        time: tSec,
+        stageCode,
+        stageProgress,
+        audioMid: audio.mid,
+        chapterText,
+        chapterSub,
+        chapterAlpha,
+        drawProg: pvDrawProg,
+        modOverlayAlpha,
+        modules: projectedMods,
+      });
+    }
+
+    // 6) Constructivist Behind-Tower Typography Layer (Enters gracefully at quiet breath lock 44.5s!)
+    //    During 76.2s..84.0s smoothly demonstrates optional Wallpaper Engine layouts: A -> B -> C -> A!
+    if (tSec >= 44.4 && camZoom < 1.04) {
+      const baseEnter = smoothstep(44.4, 48.2, tSec);
+      const endFade = 1.0 - smoothstep(T_ENDCARD - 0.5, T_ENDCARD + 1.8, tSec);
+      const zoomHide = 1.0 - smoothstep(1.005, 1.035, camZoom);
+      const masterA = baseEnter * endFade * zoomHide;
+
+      // Gentle autonomous 3D depth parallax breathing during full-screen immersion!
+      const pWave = tSec > T_FULL ? Math.sin((tSec - T_FULL) * 0.55) : 0;
+      const pX = pWave * 28.0;
+      const pY = Math.cos((tSec - T_FULL) * 0.38) * 10.0;
+
+      if (tSec < T_LAYOUTS) {
+        overlayMgr.renderLayout(mainCtx, {
+          layoutKey: 'A',
+          opacity: masterA,
+          revealProg: smoothstep(44.4, 48.6, tSec),
+          parallaxX: pX,
+          parallaxY: pY,
+          depthMaskImg: imgMask,
+          whaleImg: imgWhale,
+        });
+      } else {
+        // Smooth crossfade showcase: A -> B (76.2..78.8) -> C (78.8..81.4) -> A (81.4..84.0)
+        const dt = tSec - T_LAYOUTS;
+        const wA1 = 1.0 - smoothstep(0.0, 0.85, dt);
+        const wB  = smoothstep(0.2, 1.0, dt) * (1.0 - smoothstep(2.4, 3.2, dt));
+        const wC  = smoothstep(2.6, 3.4, dt) * (1.0 - smoothstep(5.0, 5.8, dt));
+        const wA2 = smoothstep(5.2, 6.0, dt);
+        const wA  = Math.max(wA1, wA2);
+
+        if (wA > 0.005) overlayMgr.renderLayout(mainCtx, { layoutKey: 'A', opacity: masterA * wA, revealProg: 1, parallaxX: pX, parallaxY: pY, depthMaskImg: imgMask, whaleImg: imgWhale });
+        if (wB > 0.005) overlayMgr.renderLayout(mainCtx, { layoutKey: 'B', opacity: masterA * wB, revealProg: 1, parallaxX: pX, parallaxY: pY, depthMaskImg: imgMask, whaleImg: imgWhale });
+        if (wC > 0.005) overlayMgr.renderLayout(mainCtx, { layoutKey: 'C', opacity: masterA * wC, revealProg: 1, parallaxX: pX, parallaxY: pY, depthMaskImg: imgMask, whaleImg: imgWhale });
+      }
+    }
+
+    // 7) Dignified Flagship End Card (84.0s .. 90.0s, locking cleanly onto 86.33s final chord!)
+    if (tSec >= T_ENDCARD) {
+      const ecAlpha = smoothstep(T_ENDCARD, T_ENDCARD + 2.2, tSec) * (1.0 - smoothstep(88.8, 90.0, tSec));
+      overlayMgr.renderEndCard(mainCtx, ecAlpha, imgWhale);
+    }
+  }
+
+  // ============================================================================
+  // MASTER FRAME RENDERER — MODE 'wallpaper' (Interactive 60fps Wallpaper Engine)
+  //   Includes a crisp, zero-flash 7.5-second 2D -> 3D Blueprint Intro Prelude!
+  // ============================================================================
+  let wpStartTime = performance.now();
+  let lastWpNowMs = wpStartTime;
+  let lastSceneTransform = '';
+  function replayWallpaperIntro() {
+    wpStartTime = performance.now();
+  }
+
+  function renderWallpaperFrame(nowMs) {
+    tickVideoWatchdog();
+    const dtSec = clamp((nowMs - lastWpNowMs) / 1000.0, 0.001, 0.05);
+    lastWpNowMs = nowMs;
+    const tElapsed = (nowMs - wpStartTime) / 1000.0;
+    const tReal = nowMs / 1000.0;
+    const audio = sampleAudioAtTime(tReal);
+
+    // Weighty cinema-damped mouse parallax with snap-to-rest (eliminates subpixel shimmer/jitter!)
+    const damp = 1.0 - Math.exp(-dtSec * 2.4);
+    smoothMX += (mouseNX - smoothMX) * damp;
+    smoothMY += (mouseNY - smoothMY) * damp;
+    if (Math.abs(mouseNX - smoothMX) < 0.0004) smoothMX = mouseNX;
+    if (Math.abs(mouseNY - smoothMY) < 0.0004) smoothMY = mouseNY;
+
+    const ps = cfg.parallaxStrength;
+    const pX = smoothMX * 30.0 * ps;
+    const pY = smoothMY * 13.0 * ps;
+
+    const INTRO_DUR = cfg.introEnabled ? 7.5 : 0.0;
+    const sceneParActive = (INTRO_DUR <= 0) ? 1.0 : smoothstep(5.4, 7.6, tElapsed);
+    let nextTransform = 'none';
+    if (ps > 0.001 && sceneParActive > 0.001) {
+      // Constant overscan avoids per-frame scale resampling shimmer; gentle pan keeps 4K steel crisp!
+      const scaleOverscan = 1.0 + 0.012 * ps;
+      const bgTx = -smoothMX * (window.innerWidth * 0.0042) * ps * sceneParActive;
+      const bgTy = -smoothMY * (window.innerHeight * 0.0042) * ps * sceneParActive;
+      nextTransform = `translate3d(${bgTx.toFixed(1)}px, ${bgTy.toFixed(1)}px, 0) scale(${scaleOverscan.toFixed(3)})`;
+    }
+    if (nextTransform !== lastSceneTransform) {
+      lastSceneTransform = nextTransform;
+      sceneLayer.style.transform = nextTransform;
+    }
+
+    if (INTRO_DUR > 0 && tElapsed < INTRO_DUR + 1.2) {
+      mainCtx.fillStyle = '#070B11';
+      mainCtx.fillRect(0, 0, W, H);
+
+      // Condensed 7.5s Blueprint Prelude: 0..2.2s 2D Plan -> 2.2..5.4s 3D Extrude & Tilt -> 5.4..7.5s Darkroom Reveal!
+      const camT = clamp(tElapsed / 5.7, 0, 1);
+      const cam = evalCameraPath(camT, BLUEPRINT_CAM_KEYS);
+      const drawProg = lerp(0.0, 1.35, easeInOutCubic(tElapsed / 2.6));
+      const growProg = tElapsed < 1.9 ? 0.0 : lerp(0.0, 1.48, easeInOutCubic((tElapsed - 1.9) / 2.8));
+      const wireFade = 1.0 - smoothstep(5.4, 7.2, tElapsed);
+
+      if (wireFade > 0.005) {
+        glRenderer.render({
+          camEye: cam.eye,
+          camTarget: cam.target,
+          camUp: cam.up,
+          fovDeg: cam.fov,
+          drawProg,
+          growProg,
+          audioMid: audio.mid,
+          audioBass: audio.bass,
+          time: tReal,
+          masterOpacity: smoothstep(0.0, 0.5, tElapsed) * wireFade,
+        });
+        mainCtx.drawImage(glCanvas, 0, 0, W, H);
+      }
+
+      // Contour bridge 4.6s..7.0s
+      if (tElapsed > 4.5 && tElapsed < 7.3) {
+        const cIn = smoothstep(4.5, 5.6, tElapsed);
+        const cOut = 1.0 - smoothstep(5.8, 7.1, tElapsed);
+        drawContourBridge(mainCtx, cIn * cOut * 0.68, smoothstep(4.5, 5.8, tElapsed));
+      }
+
+      // Darkroom reveal 5.4s..7.5s
+      const rev = smoothstep(5.4, 7.5, tElapsed);
+      if (rev > 0.001) {
+        drawDarkroomReveal(mainCtx, getLiveBackgroundSource(), rev, 1.0, 0.5, 0.5);
+      }
+
+      // Intro drafting HUD fading cleanly out (with live 6-unit modular callouts during 2D phase!)
+      if (tElapsed < 6.4) {
+        const modA = 1.0 - smoothstep(1.8, 2.7, tElapsed);
+        const wpCamParams = { camEye: cam.eye, camTarget: cam.target, camUp: cam.up, fovDeg: cam.fov };
+        const projMods = modA > 0.01 ? ZHENHAI_MODULES.map((m) => ({
+          ...m,
+          screenPt: glRenderer.projectPoint4K(m.world, wpCamParams),
+        })) : [];
+        overlayMgr.renderBlueprintHUD(mainCtx, {
+          hudOpacity: smoothstep(0.0, 0.4, tElapsed) * (1.0 - smoothstep(5.2, 6.2, tElapsed)),
+          tPhase: tElapsed * 2.5,
+          time: tReal,
+          stageCode: tElapsed < 2.2 ? 'PLAN VIEW  //  6-UNIT ASSEMBLY' : '3D EXTRUSION  //  ZHENHAI BASE',
+          stageProgress: clamp(tElapsed / 5.5, 0, 1),
+          audioMid: audio.mid,
+          chapterText: '',
+          chapterAlpha: 0,
+          drawProg,
+          modOverlayAlpha: modA,
+          modules: projMods,
+        });
+      }
+
+      // Beacons & Constructivist Layout entering smoothly behind towers
+      if (tElapsed > 5.4) {
+        const layP = smoothstep(5.4, 7.6, tElapsed);
+        if (cfg.beaconsEnabled) overlayMgr.renderBeacons(mainCtx, tReal, layP);
+        overlayMgr.renderLayout(mainCtx, {
+          layoutKey: cfg.layout,
+          opacity: layP,
+          revealProg: layP,
+          parallaxX: pX,
+          parallaxY: pY,
+          depthMaskImg: imgMask,
+          whaleImg: imgWhale,
+          showTitleBlock: cfg.showTitleBlock,
+          showTowerCallouts: cfg.showTowerCallouts,
+          showGridLines: cfg.showGridLines,
+          showBgText: cfg.showBgText,
+        });
+      }
+      return;
+    }
+
+    // Steady-State Infinite 60fps Wallpaper Mode:
+    // Clear transparent overlay canvas so native GPU-decoded 4K60 #vidA shines directly through at ~0% CPU!
+    mainCtx.clearRect(0, 0, W, H);
+    if (!videoReady || vidA.readyState < 2) {
+      if (imgMaster.complete && imgMaster.naturalWidth) {
+        mainCtx.drawImage(imgMaster, 0, 0, W, H);
+      }
+    }
+
+    if (cfg.beaconsEnabled) {
+      overlayMgr.renderBeacons(mainCtx, tReal, 1.0);
+    }
+    overlayMgr.renderLayout(mainCtx, {
+      layoutKey: cfg.layout,
+      opacity: 1.0,
+      revealProg: 1.0,
+      parallaxX: pX,
+      parallaxY: pY,
+      depthMaskImg: imgMask,
+      whaleImg: imgWhale,
+      showTitleBlock: cfg.showTitleBlock,
+      showTowerCallouts: cfg.showTowerCallouts,
+      showGridLines: cfg.showGridLines,
+      showBgText: cfg.showBgText,
+    });
+  }
+
+  // ============================================================================
+  // WALLPAPER ENGINE PROPERTY & AUDIO LISTENERS
+  // ============================================================================
+  window.wallpaperPropertyListener = {
+    setPaused: function (paused) {
+      isPausedByWE = Boolean(paused);
+      if (isPausedByWE) {
+        try { vidA.pause(); } catch (_) {}
+      } else {
+        vidA.play().catch(() => {});
+      }
+    },
+    applyUserProperties: function (props) {
+      if (props.layout_mode && props.layout_mode.value !== undefined) {
+        cfg.layout = String(props.layout_mode.value);
+      }
+      if (props.intro_prelude && props.intro_prelude.value !== undefined) {
+        const was = cfg.introEnabled;
+        cfg.introEnabled = Boolean(props.intro_prelude.value);
+        if (cfg.introEnabled && !was) replayWallpaperIntro();
+      }
+      if (props.parallax_strength && props.parallax_strength.value !== undefined) {
+        cfg.parallaxStrength = Number(props.parallax_strength.value) / 100.0;
+      }
+      if (props.aviation_beacons && props.aviation_beacons.value !== undefined) {
+        cfg.beaconsEnabled = Boolean(props.aviation_beacons.value);
+      }
+      if (props.audio_react && props.audio_react.value !== undefined) {
+        cfg.audioReact = Boolean(props.audio_react.value);
+      }
+      if (props.show_title_block && props.show_title_block.value !== undefined) {
+        cfg.showTitleBlock = Boolean(props.show_title_block.value);
+      }
+      if (props.show_tower_callouts && props.show_tower_callouts.value !== undefined) {
+        cfg.showTowerCallouts = Boolean(props.show_tower_callouts.value);
+      }
+      if (props.show_grid_lines && props.show_grid_lines.value !== undefined) {
+        cfg.showGridLines = Boolean(props.show_grid_lines.value);
+      }
+      if (props.show_bg_text && props.show_bg_text.value !== undefined) {
+        cfg.showBgText = Boolean(props.show_bg_text.value);
+      }
+    },
+  };
+
+  if (window.wallpaperRegisterAudioListener) {
+    window.wallpaperRegisterAudioListener(function (arr) {
+      if (!arr || arr.length < 64) return;
+      let bass = 0, mid = 0, high = 0;
+      for (let i = 0; i < 12; i++) bass += (arr[i] + arr[i + 64]) * 0.5;
+      for (let i = 12; i < 36; i++) mid += (arr[i] + arr[i + 64]) * 0.5;
+      for (let i = 36; i < 64; i++) high += (arr[i] + arr[i + 64]) * 0.5;
+      liveAudio.bass = liveAudio.bass * 0.8 + clamp(bass / 12, 0, 1.2) * 0.2;
+      liveAudio.mid  = liveAudio.mid  * 0.8 + clamp(mid  / 24, 0, 1.2) * 0.2;
+      liveAudio.high = liveAudio.high * 0.8 + clamp(high / 28, 0, 1.2) * 0.2;
+      liveAudio.rms  = (liveAudio.bass + liveAudio.mid + liveAudio.high) / 3;
+    });
+  }
+
+  // ============================================================================
+  // DETERMINISTIC CAPTURE API & LIVE LOOP BOOTSTRAP
+  // ============================================================================
+  window.ZhenhaiEngine = {
+    isReady: () => assetsReady >= 4 && document.fonts.status === 'loaded',
+    renderPVAtTime: (tSec) => renderPVFrame(tSec),
+    renderPVFrameIndex: (fIdx) => renderPVFrame(fIdx / 60.0),
+    replayIntro: replayWallpaperIntro,
+    setLayout: (k) => { cfg.layout = k; },
+    getStats: () => ({
+      mode: MODE,
+      w: W,
+      h: H,
+      lineVerts: glRenderer ? glRenderer.scene.lineVertexCount : 0,
+      beacons: glRenderer ? glRenderer.scene.beaconCount : 0,
+      videoReady,
+      assetsReady,
+    }),
+  };
+
+  initNativeLoopVideo();
+
+  if (QS.get('preview') === '1') {
+    const bar = document.getElementById('previewBar');
+    bar.style.display = 'flex';
+    pvAudio.src = './cymatics_pv_90s.ogg';
+    let pvRunning = false;
+    let pvStartMs = performance.now();
+    document.getElementById('btnPlay').onclick = () => {
+      pvAudio.currentTime = 0;
+      pvAudio.play().catch(() => {});
+      pvStartMs = performance.now();
+      pvRunning = true;
+    };
+    document.getElementById('btnReplayIntro').onclick = () => {
+      replayWallpaperIntro();
+    };
+    function previewLoop(now) {
+      if (MODE === 'pv') {
+        const t = pvRunning ? (pvAudio.paused ? (now - pvStartMs) / 1000 : pvAudio.currentTime) : 0;
+        renderPVFrame(clamp(t, 0, 90.0));
+        document.getElementById('timeReadout').textContent = t.toFixed(2) + 's';
+      } else {
+        renderWallpaperFrame(now);
+        document.getElementById('timeReadout').textContent = ((now - wpStartTime) / 1000).toFixed(2) + 's';
+      }
+      requestAnimationFrame(previewLoop);
+    }
+    requestAnimationFrame(previewLoop);
+  } else if (!DETERMINISTIC) {
+    // Live Wallpaper Engine or continuous live PV preview
+    const startMs = performance.now();
+    function liveLoop(now) {
+      if (MODE === 'pv') {
+        renderPVFrame(((now - startMs) / 1000.0) % 90.0);
+      } else {
+        renderWallpaperFrame(now);
+      }
+      requestAnimationFrame(liveLoop);
+    }
+    requestAnimationFrame(liveLoop);
+  }
+})();
+</script>
+</body>
+</html>

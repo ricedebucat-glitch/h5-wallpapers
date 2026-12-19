@@ -1,0 +1,111 @@
+{
+  "contentrating": "Everyone",
+  "description": "Mega Project // 01 — 镇海-Deepseek (ZHENHAI-DEEPSEEK)\n原生 4K60 互动动态壁纸 | 纯代码 WebGL2 2D→3D 镇海石化蓝图开场前戏 + 塔后真景深构成主义排版（支持方案 A 巨构穿塔 / 方案 B 大地电路蓝图 / 方案 C 先锋纵构海报 / 纯净夜景一键切换、塔后 3D 景深微视差、航空红灯呼吸与 Cymatics 音频呼应）。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "layout_mode": {
+        "index": 0,
+        "order": 100,
+        "text": "构成主义排版预设 (Constructivist Layout)",
+        "type": "combo",
+        "value": "A",
+        "options": [
+          {
+            "label": "方案 A · 巨构穿塔 (Monolith)",
+            "value": "A"
+          },
+          {
+            "label": "方案 B · 大地电路蓝图 (Earth-PCB)",
+            "value": "B"
+          },
+          {
+            "label": "方案 C · 先锋纵构海报 (Vertical)",
+            "value": "C"
+          },
+          {
+            "label": "纯净夜景 (关闭排版)",
+            "value": "none"
+          }
+        ]
+      },
+      "intro_prelude": {
+        "index": 1,
+        "order": 101,
+        "text": "开场 2D→3D 蓝图显影前戏 (重开可重播)",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "index": 2,
+        "order": 102,
+        "text": "整体与字体分层微视差强度 (%)",
+        "type": "slider",
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "value": 100,
+        "editable": true
+      },
+      "aviation_beacons": {
+        "index": 3,
+        "order": 103,
+        "text": "炼化塔顶航空红灯呼吸",
+        "type": "bool",
+        "value": true
+      },
+      "audio_react": {
+        "index": 4,
+        "order": 104,
+        "text": "音频微律动 (Cymatics 声波蓝图呼应)",
+        "type": "bool",
+        "value": true
+      },
+      "show_title_block": {
+        "index": 5,
+        "order": 105,
+        "text": "显示右上角主标题 (镇海 | DEEPSEEK)",
+        "type": "bool",
+        "value": true
+      },
+      "show_tower_callouts": {
+        "index": 6,
+        "order": 106,
+        "text": "显示塔顶装置标注 (UNIT-01 / UNIT-02)",
+        "type": "bool",
+        "value": true
+      },
+      "show_grid_lines": {
+        "index": 7,
+        "order": 107,
+        "text": "显示塔后标尺线与电路构图线",
+        "type": "bool",
+        "value": true
+      },
+      "show_bg_text": {
+        "index": 8,
+        "order": 108,
+        "text": "显示塔后大字水印 (ZHENHAI / 01)",
+        "type": "bool",
+        "value": true
+      },
+      "schemecolor": {
+        "order": 109,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.07 0.11 0.17"
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Technology",
+    "Abstract"
+  ],
+  "title": "Mega Project // 01 — 镇海-Deepseek [4K60]",
+  "type": "web",
+  "version": 1
+}
