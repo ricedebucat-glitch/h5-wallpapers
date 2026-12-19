@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mega Project // 04 · 望宇 (The Dark Side of the Moon) — Kimi [4K 60FPS]</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060b;
+      user-select: none;
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #04060b;
+    }
+    #sceneLayer {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    #vidA {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    #glCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    /* Editorial Cinema Title Block (Top-Right default, unified across Mega Project series) */
+    #titleBlock {
+      position: absolute;
+      top: 4.4vh;
+      z-index: 12;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      will-change: transform;
+    }
+    #titleBlock.pos-tr { right: 3.4vw; left: auto; text-align: right; }
+    #titleBlock.pos-tl { left: 3.4vw; right: auto; text-align: left; }
+
+    .mp-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(10px, 0.72vw, 14px);
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(220, 232, 252, 0.84);
+      text-shadow: 0 2px 14px rgba(2, 4, 10, 0.95);
+    }
+    #titleBlock.pos-tr .mp-kicker { flex-direction: row-reverse; }
+    .mp-kicker .bar {
+      width: clamp(18px, 1.5vw, 30px);
+      height: 1.5px;
+      background: linear-gradient(90deg, #9ad4ff, rgba(215, 226, 255, 0.45));
+      display: inline-block;
+    }
+    .mp-main-row {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(12px, 1.1vw, 22px);
+      margin-top: 4px;
+    }
+    #titleBlock.pos-tr .mp-main-row { flex-direction: row-reverse; }
+    .mp-zh {
+      font-family: "STSong", "SimSun", "Noto Serif SC", "Songti SC", Georgia, serif;
+      font-size: clamp(34px, 3.3vw, 68px);
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      line-height: 1.05;
+      color: rgba(246, 249, 255, 0.96);
+      text-shadow: 0 3px 22px rgba(2, 4, 12, 0.92), 0 0 24px rgba(168, 206, 255, 0.22);
+    }
+    .mp-meta-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mp-latin {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(14px, 1.15vw, 23px);
+      letter-spacing: 0.06em;
+      color: rgba(224, 234, 255, 0.90);
+      text-shadow: 0 2px 14px rgba(2, 4, 10, 0.92);
+    }
+    .mp-sub {
+      font-size: clamp(9px, 0.62vw, 12px);
+      letter-spacing: 0.20em;
+      color: rgba(196, 212, 240, 0.68);
+      text-shadow: 0 1px 10px rgba(2, 4, 10, 0.92);
+    }
+    .mp-rule {
+      margin-top: 10px;
+      height: 1px;
+      width: clamp(190px, 20vw, 400px);
+      background: linear-gradient(90deg, rgba(186, 214, 255, 0.65), rgba(186, 214, 255, 0.04));
+    }
+    #titleBlock.pos-tr .mp-rule {
+      margin-left: auto;
+      background: linear-gradient(270deg, rgba(186, 214, 255, 0.65), rgba(186, 214, 255, 0.04));
+    }
+
+    /* Bottom-Right Minimal Lunar Clock */
+    #clockLayer {
+      position: absolute;
+      right: 3.4vw;
+      bottom: 4.0vh;
+      z-index: 12;
+      text-align: right;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      will-change: transform;
+    }
+    #clockTime {
+      font-family: "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
+      font-weight: 300;
+      font-size: clamp(36px, 3.6vw, 72px);
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: rgba(242, 246, 255, 0.92);
+      text-shadow: 0 3px 20px rgba(2, 4, 12, 0.92), 0 0 20px rgba(168, 206, 255, 0.20);
+    }
+    #clockTime .colon {
+      opacity: 0.72;
+      margin: 0 0.03em;
+      transition: opacity 0.25s ease;
+    }
+    #clockDate {
+      margin-top: 6px;
+      font-size: clamp(10px, 0.7vw, 13px);
+      letter-spacing: 0.22em;
+      color: rgba(202, 216, 244, 0.72);
+      text-shadow: 0 1px 10px rgba(2, 4, 12, 0.92);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="sceneLayer">
+      <video id="vidA" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+      <canvas id="glCanvas"></canvas>
+    </div>
+
+    <div id="titleBlock" class="pos-tr">
+      <div class="mp-kicker"><span class="bar"></span>MEGA PROJECT // 04 · ILRS · FAR SIDE</div>
+      <div class="mp-main-row">
+        <div class="mp-zh">望宇</div>
+        <div class="mp-meta-col">
+          <div class="mp-latin">The Dark Side of the Moon</div>
+          <div class="mp-sub">KIMI · MOONSHOT · SOUTH POLE–AITKEN BASIN</div>
+        </div>
+      </div>
+      <div class="mp-rule"></div>
+    </div>
+
+    <div id="clockLayer">
+      <div id="clockTime"><span id="clkH">00</span><span class="colon" id="clkColon">:</span><span id="clkM">00</span></div>
+      <div id="clockDate">DEC 19 · SAT · LUNAR FAR SIDE</div>
+    </div>
+    <audio id="bgm" src="bgm_breathe.ogg" loop preload="auto"></audio>
+  </div>
+
+  <script>
+  (() => {
+    const sceneLayer = document.getElementById('sceneLayer');
+    const titleBlock = document.getElementById('titleBlock');
+    const clockLayer = document.getElementById('clockLayer');
+    const vid = document.getElementById('vidA');
+    const bgm = document.getElementById('bgm');
+    const canvas = document.getElementById('glCanvas');
+
+    const elH = document.getElementById('clkH');
+    const elM = document.getElementById('clkM');
+    const elColon = document.getElementById('clkColon');
+    const elDate = document.getElementById('clockDate');
+
+    const cfg = {
+      showTitleBlock: true,
+      titlePosition: 'tr',
+      showClock: true,
+      clock24h: true,
+      mouseParallax: true,
+      parallaxStrength: 1.0,
+      showOpticalGlow: true,
+      showRelaySat: true,
+      audioReactive: true,
+      videoSpeed: 1.0,
+      enableBgm: true,
+      bgmVolume: 0.35,
+    };
+
+    let paused = false;
+    let targetX = 0, targetY = 0;
+    let curX = 0, curY = 0;
+    let audioLevel = 0;
+    let audioSmooth = 0;
+
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    function updateClock() {
+      const d = new Date();
+      let h = d.getHours();
+      if (!cfg.clock24h) { h = h % 12; if (h === 0) h = 12; }
+      const m = d.getMinutes();
+      const s = d.getSeconds();
+      elH.textContent = String(h).padStart(2, '0');
+      elM.textContent = String(m).padStart(2, '0');
+      elColon.style.opacity = (s % 2 === 0) ? '0.88' : '0.32';
+      elDate.textContent = `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')} · ${DAYS[d.getDay()]} · ILRS FAR SIDE`;
+    }
+    function applyLayout() {
+      titleBlock.style.opacity = cfg.showTitleBlock ? '1' : '0';
+      titleBlock.className = `pos-${cfg.titlePosition}`;
+      clockLayer.style.opacity = cfg.showClock ? '1' : '0';
+      updateClock();
+    }
+    applyLayout();
+    setInterval(updateClock, 500);
+
+    // Native GPU <video> CEF watchdog
+    vid.playbackRate = 1.0;
+    function ensurePlay() {
+      if (paused) return;
+      if (vid.paused || vid.ended) {
+        if (vid.ended) { try { vid.currentTime = 0; } catch (_) {} }
+        const p = vid.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+    function syncBgm() {
+      if (!bgm) return;
+      bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+      if (!paused && cfg.enableBgm && cfg.bgmVolume > 0.001) {
+        if (bgm.paused) {
+          const p = bgm.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } else {
+        if (!bgm.paused) bgm.pause();
+      }
+    }
+    window.addEventListener('pointerdown', syncBgm, { passive: true });
+    vid.addEventListener('ended', () => { try { vid.currentTime = 0; } catch (_) {} ensurePlay(); });
+    vid.addEventListener('canplay', () => { ensurePlay(); syncBgm(); });
+
+    let lastVidTime = -1;
+    let stallTicks = 0;
+    setInterval(() => {
+      if (paused) return;
+      ensurePlay();
+      if (vid.readyState >= 2 && !vid.paused) {
+        if (Math.abs(vid.currentTime - lastVidTime) < 1e-4) {
+          stallTicks++;
+          if (stallTicks >= 3) {
+            try { vid.currentTime = (vid.currentTime + 0.05) % Math.max(0.1, vid.duration || 7.0); } catch (_) {}
+            ensurePlay();
+            stallTicks = 0;
+          }
+        } else { stallTicks = 0; }
+        lastVidTime = vid.currentTime;
+      }
+    }, 1000);
+
+    // ---------------- WebGL2 Vacuum Lunar Optical Engine ----------------
+    // Scientifically authentic: airless lunar stars stay razor-steady (ZERO atmospheric twinkle!).
+    // Dynamic life comes purely from:
+    //   1. Non-linear asymmetric organic breathing on the crystal prism refraction & rainbow spectrum ribbon
+    //   2. Restrained warm-amber telemetry beacon breathing on the ILRS relay mast & Yutu-2 rover
+    //   3. A solitary, ultra-slow orbiting Queqiao-2 relay satellite pinpoint crossing the deep-space sky
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+    let W = 1920, H = 1080, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    }
+    function createProgram(vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      return p;
+    }
+
+    let progOptics = null, vaoQuad = null;
+    if (gl) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+
+      const vs = `#version 300 es
+        in vec2 aPos;
+        out vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          vUv.y = 1.0 - vUv.y;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }`;
+      const fs = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform float uTime;
+        uniform float uAudio;
+        uniform float uAspect;
+        uniform float uEnableGlow;
+        uniform float uEnableSat;
+
+        float organicBreath(float ph) {
+          float s = ph + 0.38 * sin(ph) + 0.12 * sin(2.0 * ph);
+          return pow(0.5 + 0.5 * sin(s), 2.3);
+        }
+
+        // Distance from point p to line segment a-b, plus longitudinal parameter t in [0,1]
+        vec2 segDist(vec2 p, vec2 a, vec2 b) {
+          vec2 pa = p - a, ba = b - a;
+          float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+          return vec2(length(pa - ba * t), t);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec3 col = vec3(0.0);
+
+          if (uEnableGlow > 0.5) {
+            float bPrism = organicBreath(uTime * 0.72);         // ~8.7s serene prism breath
+            float bBeac  = organicBreath(uTime * 1.05 + 1.2);   // ~6.0s telemetry beacon breath
+            float aud    = uAudio * 0.30;
+
+            // 1. Crystal tetrahedron prism entry caustic shimmer (x=0.456, y=0.314)
+            vec2 dP = (uv - vec2(0.456, 0.314)) * vec2(uAspect, 1.0);
+            float rP = length(dP);
+            float gPrism = exp(-rP * rP * 180.0) * (0.045 + 0.085 * bPrism + aud * 0.065)
+                         + exp(-rP * rP * 24.0)  * (0.010 + 0.022 * bPrism + aud * 0.020);
+            col += vec3(0.88, 0.94, 1.00) * gPrism;
+
+            // 2. Subtle collimated rainbow spectrum ribbon breath (from prism 0.46,0.32 -> 0.83,0.56)
+            vec2 pAsp = vec2(uv.x * uAspect, uv.y);
+            vec2 aAsp = vec2(0.460 * uAspect, 0.320);
+            vec2 bAsp = vec2(0.840 * uAspect, 0.560);
+            vec2 sd = segDist(pAsp, aAsp, bAsp);
+            float width = mix(0.010, 0.028, sd.y);
+            float ribbon = exp(-(sd.x * sd.x) / (width * width)) * smoothstep(0.0, 0.12, sd.y) * smoothstep(1.0, 0.72, sd.y);
+            // Gentle slow traveling spectral pulse along the ribbon
+            float wave = 0.65 + 0.35 * sin(sd.y * 5.0 - uTime * 0.85);
+            vec3 specCol = mix(vec3(0.95, 0.72, 0.58), vec3(0.58, 0.82, 1.00), sd.y);
+            col += specCol * ribbon * (0.012 + 0.036 * bPrism * wave + aud * 0.025);
+
+            // 3. Restrained ILRS right relay tower strobe & Yutu-2 telemetry micro-beacon
+            vec2 dT = (uv - vec2(0.882, 0.405)) * vec2(uAspect, 1.0);
+            float gTower = exp(-dot(dT, dT) * 420.0) * (0.020 + 0.080 * bBeac);
+            col += vec3(0.75, 0.88, 1.00) * gTower;
+
+            vec2 dR = (uv - vec2(0.846, 0.806)) * vec2(uAspect, 1.0);
+            float gRover = exp(-dot(dR, dR) * 520.0) * (0.015 + 0.065 * organicBreath(uTime * 0.90 + 3.1));
+            col += vec3(1.00, 0.72, 0.36) * gRover;
+          }
+
+          // 4. Solitary Queqiao-2 lunar relay satellite slowly gliding across vacuum far-side sky
+          if (uEnableSat > 0.5) {
+            float cyc = fract(uTime / 34.0);
+            if (cyc < 0.72) {
+              float s = cyc / 0.72;
+              vec2 satPos = mix(vec2(0.42, 0.06), vec2(0.96, 0.24), s);
+              vec2 dS = (uv - satPos) * vec2(uAspect, 1.0);
+              float fade = smoothstep(0.0, 0.12, s) * smoothstep(1.0, 0.88, s);
+              float satCore = exp(-dot(dS, dS) * 180000.0) * 0.72 + exp(-dot(dS, dS) * 14000.0) * 0.14;
+              col += vec3(0.86, 0.93, 1.00) * satCore * fade;
+            }
+          }
+
+          fragColor = vec4(col, 1.0);
+        }`;
+
+      progOptics = createProgram(vs, fs);
+      vaoQuad = gl.createVertexArray();
+      gl.bindVertexArray(vaoQuad);
+      const qBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const locPos = gl.getAttribLocation(progOptics, 'aPos');
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (!cfg.mouseParallax) { targetX = 0; targetY = 0; return; }
+      const nx = (e.clientX / Math.max(1, W) - 0.5) * 2.0;
+      const ny = (e.clientY / Math.max(1, H) - 0.5) * 2.0;
+      targetX = -nx * 14.0 * cfg.parallaxStrength;
+      targetY = -ny * 8.0 * cfg.parallaxStrength;
+    });
+    window.addEventListener('mouseleave', () => { targetX = 0; targetY = 0; });
+
+    if (window.wallpaperRegisterAudioListener) {
+      window.wallpaperRegisterAudioListener((audioArray) => {
+        if (!audioArray || !audioArray.length) { audioLevel = 0; return; }
+        let sum = 0;
+        const bins = Math.min(24, audioArray.length);
+        for (let i = 0; i < bins; i++) sum += Math.min(1.0, audioArray[i]);
+        audioLevel = Math.min(1.0, (sum / bins) * 2.0);
+      });
+    }
+
+    window.wallpaperPropertyListener = {
+      applyUserProperties: (props) => {
+        if (props.show_title_block !== undefined) { cfg.showTitleBlock = !!props.show_title_block.value; applyLayout(); }
+        if (props.title_position !== undefined) { cfg.titlePosition = String(props.title_position.value || 'tr'); applyLayout(); }
+        if (props.show_clock !== undefined) { cfg.showClock = !!props.show_clock.value; applyLayout(); }
+        if (props.clock_24h !== undefined) { cfg.clock24h = !!props.clock_24h.value; updateClock(); }
+        if (props.mouse_parallax !== undefined) cfg.mouseParallax = !!props.mouse_parallax.value;
+        if (props.parallax_strength !== undefined) cfg.parallaxStrength = Number(props.parallax_strength.value) / 100.0;
+        if (props.show_optical_glow !== undefined) cfg.showOpticalGlow = !!props.show_optical_glow.value;
+        if (props.show_relay_sat !== undefined) cfg.showRelaySat = !!props.show_relay_sat.value;
+        if (props.audio_reactive !== undefined) cfg.audioReactive = !!props.audio_reactive.value;
+        if (props.video_speed !== undefined) {
+          cfg.videoSpeed = Math.max(0.5, Math.min(1.5, Number(props.video_speed.value) / 100.0));
+          vid.playbackRate = cfg.videoSpeed;
+        }
+        if (props.enable_bgm !== undefined) { cfg.enableBgm = !!props.enable_bgm.value; syncBgm(); }
+        if (props.bgm_volume !== undefined) { cfg.bgmVolume = Math.max(0, Math.min(1, Number(props.bgm_volume.value) / 100.0)); syncBgm(); }
+        if (!cfg.mouseParallax) { targetX = 0; targetY = 0; }
+      },
+      setPaused: (isPaused) => {
+        paused = !!isPaused;
+        if (paused) { vid.pause(); if (bgm && !bgm.paused) bgm.pause(); }
+        else { ensurePlay(); syncBgm(); }
+      },
+    };
+
+    let lastTs = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - lastTs) * 0.001);
+      lastTs = now;
+      if (paused) return;
+
+      const ease = 1.0 - Math.exp(-5.5 * dt);
+      curX += (targetX - curX) * ease;
+      curY += (targetY - curY) * ease;
+      if (Math.abs(targetX - curX) < 0.02) curX = targetX;
+      if (Math.abs(targetY - curY) < 0.02) curY = targetY;
+
+      const overscan = cfg.mouseParallax ? (1.0 + 0.026 * cfg.parallaxStrength) : 1.0;
+      sceneLayer.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${overscan.toFixed(4)})`;
+      titleBlock.style.transform = `translate3d(${(-curX * 0.45).toFixed(2)}px, ${(-curY * 0.45).toFixed(2)}px, 0)`;
+      clockLayer.style.transform = `translate3d(${(curX * 0.35).toFixed(2)}px, ${(curY * 0.35).toFixed(2)}px, 0)`;
+
+      const targetAudio = cfg.audioReactive ? audioLevel : 0;
+      audioSmooth += (targetAudio - audioSmooth) * (1.0 - Math.exp(-7.5 * dt));
+
+      if (gl && progOptics) {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(progOptics);
+        gl.uniform1f(gl.getUniformLocation(progOptics, 'uTime'), now * 0.001);
+        gl.uniform1f(gl.getUniformLocation(progOptics, 'uAudio'), audioSmooth);
+        gl.uniform1f(gl.getUniformLocation(progOptics, 'uAspect'), W / Math.max(1, H));
+        gl.uniform1f(gl.getUniformLocation(progOptics, 'uEnableGlow'), cfg.showOpticalGlow ? 1.0 : 0.0);
+        gl.uniform1f(gl.getUniformLocation(progOptics, 'uEnableSat'), cfg.showRelaySat ? 1.0 : 0.0);
+        gl.bindVertexArray(vaoQuad);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+
+    ensurePlay();
+    syncBgm();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

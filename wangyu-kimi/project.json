@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Mega Project // 04 · 《望宇》(The Dark Side of the Moon / 月之暗面) — 中国国际月球科研站 ILRS × Kimi 4K60 动态壁纸。\n原生 4K 60fps 零叠化无缝循环：严谨遵守月球背面无大气、看不到地球的真空深空物理，呈现南极-艾特肯盆地国际月球科研站与「揽月」登月舱，以及零头盔微重力银白飘发手持正三角锥体玻璃棱镜的 Kimi。\n内置 WebGL2 光学着色器（棱镜色散非线性有机呼吸、基地与登月舱遥测信标呼吸灯、鹊桥二号中继星掠过深空）、Pink Floyd《Breathe (In the Air)》纯净版 BGM、右上角/左上角《望宇》标题与时钟开关及三层微视差。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《望宇 · 月之暗面》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "右上角（推荐）/ Top-Right", "value": "tr" },
+          { "label": "左上角 / Top-Left", "value": "tl" }
+        ],
+        "order": 91,
+        "text": "标题位置 / Title Position",
+        "type": "combo",
+        "value": "tr"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
+        "order": 100,
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_optical_glow": {
+        "order": 102,
+        "text": "WebGL2 棱镜色散与信标非线性呼吸 / Prism & Beacon Glow",
+        "type": "bool",
+        "value": true
+      },
+      "show_relay_sat": {
+        "order": 103,
+        "text": "鹊桥二号中继星掠过深空 / Queqiao-2 Relay Satellite",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "音频律动微光 / Audio Reactive Shimmer",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 106,
+        "text": "背景音乐 (Breathe - Pink Floyd) / Enable BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%) / BGM Volume",
+        "type": "slider",
+        "value": 35
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Space",
+    "Kimi"
+  ],
+  "title": "Mega Project // 04 · 望宇 (The Dark Side of the Moon) — Kimi [4K 60FPS]",
+  "type": "web",
+  "version": 1
+}
