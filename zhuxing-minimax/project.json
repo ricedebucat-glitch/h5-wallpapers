@@ -12,13 +12,13 @@
       },
       "title_position": {
         "options": [
-          { "label": "左上角（推荐）/ Top-Left", "value": "tl" },
-          { "label": "右上角 / Top-Right", "value": "tr" }
+          { "label": "右上角（推荐）/ Top-Right", "value": "tr" },
+          { "label": "左上角 / Top-Left", "value": "tl" }
         ],
         "order": 91,
         "text": "标题位置 / Title Position",
         "type": "combo",
-        "value": "tl"
+        "value": "tr"
       },
       "show_clock": {
         "order": 92,
