@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Mega Project // 02 · 《聆星》(FAST 500M) — 中国天眼 FAST × 千问 4K60 动态壁纸。\n原生 4K 60fps 零抖动无缝循环：贵州平塘大窝凼破晓蓝调银河、喀斯特山谷乳白晨雾云海、500 米银灰巨碗反射面与纯悬空馈源舱，以及驻站射电观测员千问迎风凝望星穹的宁静瞬间。\n支持右上角/左上角标题开关、极简落日时钟开关、三层差异化微视差、馈源舱 7 秒慢呼吸微光与星穹晨雾浮尘开关。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《聆星 · FAST 500M》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "右上角（推荐）/ Top-Right", "value": "tr" },
+          { "label": "左上角 / Top-Left", "value": "tl" }
+        ],
+        "order": 91,
+        "text": "标题位置 / Title Position",
+        "type": "combo",
+        "value": "tr"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
+        "order": 100,
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_optical_glow": {
+        "order": 102,
+        "text": "WebGL2 非线性呼吸光与星点微闪 / WebGL2 Breathing & Stars",
+        "type": "bool",
+        "value": true
+      },
+      "show_air_motes": {
+        "order": 103,
+        "text": "喀斯特晨雾微尘 / Karst Dawn Mist Motes",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "音频律动微光 / Audio Reactive Shimmer",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 110,
+        "text": "背景音乐 (UnicornPhantom - 独角) / Enable BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 111,
+        "text": "音乐音量 (%) / BGM Volume",
+        "type": "slider",
+        "value": 55
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Space",
+    "Qwen"
+  ],
+  "title": "Mega Project // 02 · 聆星 (FAST 500M) — Qwen [4K 60FPS]",
+  "type": "web",
+  "version": 1
+}
