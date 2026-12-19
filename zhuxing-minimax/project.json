@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Mega Project // 03 · 《逐星》(Per aspera ad astra) — 中国文昌航天发射场 × MiniMax 4K60 动态壁纸。\n原生 4K 60fps 零抖动无缝循环：熔金落日晚霞、4 公里海湾远景重型火箭升空火柱、海面熔金波光与海堤旁扛着 400mm 白炮三脚架的航天驻场记者 MiniMax。\n支持《逐星 · Per aspera ad astra》标题排版开关、右下角极简时钟开关、三层差异化微视差、晚霞海风浮尘与热汽微粒开关、尾焰慢呼吸光与独立 BGM 控制。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《逐星 · Per aspera ad astra》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "左上角（推荐）/ Top-Left", "value": "tl" },
+          { "label": "右上角 / Top-Right", "value": "tr" }
+        ],
+        "order": 91,
+        "text": "标题位置 / Title Position",
+        "type": "combo",
+        "value": "tl"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
+        "order": 100,
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_optical_glow": {
+        "order": 102,
+        "text": "火箭尾焰呼吸光 / Exhaust Breathing Glow",
+        "type": "bool",
+        "value": true
+      },
+      "show_air_motes": {
+        "order": 103,
+        "text": "晚霞海风浮尘与热汽微粒 / Sunset Air Motes",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "音频律动微光 / Audio Reactive Shimmer",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 110,
+        "text": "背景音乐 (One More Light - Inst.) / Enable BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 111,
+        "text": "音乐音量 (%) / BGM Volume",
+        "type": "slider",
+        "value": 55
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Space",
+    "MiniMax"
+  ],
+  "title": "Mega Project // 03 · 逐星 (Per aspera ad astra) — MiniMax [4K 60FPS]",
+  "type": "web",
+  "version": 1
+}
