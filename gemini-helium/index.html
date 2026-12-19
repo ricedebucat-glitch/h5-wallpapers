@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Helium · 2.17 K Superfluid Cryo-Lab (4K60)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06090f;
+      user-select: none;
+      font-family: "Segoe UI Light", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #06090f;
+    }
+    #sceneLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    #vidA {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      pointer-events: none;
+      background: #06090f;
+    }
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Ultra-restrained cryogenic optical clock (zero Constructivist box clutter) */
+    #clockLayer {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.35s ease;
+    }
+    #clockLayer.pos-bl { left: 4.2vw; bottom: 5.2vh; text-align: left; }
+    #clockLayer.pos-tl { left: 4.2vw; top: 5.2vh; text-align: left; }
+    #clockLayer.pos-tr { right: 4.2vw; top: 5.2vh; text-align: right; }
+
+    #clockTime {
+      font-size: clamp(42px, 4.4vw, 88px);
+      font-weight: 200;
+      letter-spacing: 0.06em;
+      line-height: 1.0;
+      font-variant-numeric: tabular-nums;
+      color: rgba(238, 245, 255, 0.90);
+      text-shadow:
+        0 2px 22px rgba(6, 12, 24, 0.72),
+        0 0 28px rgba(175, 215, 255, 0.16);
+    }
+    #clockTime .colon {
+      display: inline-block;
+      margin: 0 0.03em;
+      color: rgba(234, 206, 158, 0.85);
+      transition: opacity 0.45s ease;
+    }
+    #clockTime .sec {
+      font-size: 0.44em;
+      font-weight: 300;
+      margin-left: 0.24em;
+      color: rgba(215, 228, 245, 0.65);
+      vertical-align: baseline;
+    }
+    #clockRule {
+      width: clamp(120px, 12.5vw, 230px);
+      height: 1px;
+      margin: 10px 0 9px 0;
+      background: linear-gradient(90deg, rgba(232, 204, 156, 0.62) 0%, rgba(190, 220, 255, 0.28) 65%, rgba(190, 220, 255, 0) 100%);
+    }
+    #clockLayer.pos-tr #clockRule {
+      margin-left: auto;
+      background: linear-gradient(270deg, rgba(232, 204, 156, 0.62) 0%, rgba(190, 220, 255, 0.28) 65%, rgba(190, 220, 255, 0) 100%);
+    }
+    #clockMeta {
+      font-size: clamp(11px, 0.78vw, 15px);
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(224, 216, 202, 0.72);
+      text-shadow: 0 1px 12px rgba(6, 12, 24, 0.85);
+    }
+    #clockMeta .tag {
+      color: rgba(234, 204, 152, 0.78);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="sceneLayer">
+      <video id="vidA" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+      <canvas id="fxCanvas"></canvas>
+    </div>
+
+    <div id="clockLayer" class="pos-bl">
+      <div id="clockTime">
+        <span id="clkH">12</span><span class="colon" id="clkColon">:</span><span id="clkM">00</span><span class="sec" id="clkS"></span>
+      </div>
+      <div id="clockRule"></div>
+      <div id="clockMeta"><span id="clkDate">DEC 19 · SAT</span> &nbsp;|&nbsp; <span class="tag">2.17 K · He-02</span></div>
+    </div>
+
+    <audio id="bgm" src="bgm_morning_star.ogg" loop preload="auto"></audio>
+  </div>
+
+  <script>
+  (() => {
+    const sceneLayer = document.getElementById('sceneLayer');
+    const clockLayer = document.getElementById('clockLayer');
+    const vid = document.getElementById('vidA');
+    const bgm = document.getElementById('bgm');
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    const elH = document.getElementById('clkH');
+    const elM = document.getElementById('clkM');
+    const elS = document.getElementById('clkS');
+    const elColon = document.getElementById('clkColon');
+    const elDate = document.getElementById('clkDate');
+
+    const cfg = {
+      mouseParallax: true,
+      parallaxStrength: 1.0,
+      showCryoMotes: true,
+      showOpticalGlow: true,
+      audioReactive: true,
+      videoSpeed: 1.0,
+      showClock: true,
+      clockPosition: 'bl',
+      clock24h: true,
+      showSeconds: false,
+      playBgm: true,
+      bgmVolume: 0.55,
+    };
+
+    let paused = false;
+    let targetX = 0, targetY = 0;
+    let curX = 0, curY = 0;
+    let audioLevel = 0;
+    let audioSmooth = 0;
+
+    // BGM controller
+    bgm.volume = cfg.bgmVolume;
+    function syncBgm() {
+      bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+      if (paused || !cfg.playBgm || cfg.bgmVolume <= 0.001) {
+        if (!bgm.paused) bgm.pause();
+      } else {
+        if (bgm.paused) {
+          const p = bgm.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+      }
+    }
+    window.addEventListener('pointerdown', syncBgm, { once: true });
+
+    // Clock update
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    function updateClock() {
+      const d = new Date();
+      let h = d.getHours();
+      if (!cfg.clock24h) {
+        h = h % 12;
+        if (h === 0) h = 12;
+      }
+      const m = d.getMinutes();
+      const s = d.getSeconds();
+      elH.textContent = String(h).padStart(2, '0');
+      elM.textContent = String(m).padStart(2, '0');
+      elS.textContent = cfg.showSeconds ? String(s).padStart(2, '0') : '';
+      elColon.style.opacity = (s % 2 === 0) ? '0.88' : '0.35';
+      elDate.textContent = `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')} · ${DAYS[d.getDay()]}`;
+    }
+    function applyClockLayout() {
+      clockLayer.style.opacity = cfg.showClock ? '1' : '0';
+      clockLayer.className = `pos-${cfg.clockPosition}`;
+      updateClock();
+    }
+    applyClockLayout();
+    setInterval(updateClock, 500);
+
+    // Native GPU <video> CEF watchdog (prevents any loop freeze)
+    vid.playbackRate = 1.0;
+    function ensurePlay() {
+      if (paused) return;
+      if (vid.paused || vid.ended) {
+        if (vid.ended) {
+          try { vid.currentTime = 0; } catch (_) {}
+        }
+        const p = vid.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+    vid.addEventListener('ended', () => {
+      try { vid.currentTime = 0; } catch (_) {}
+      ensurePlay();
+    });
+    vid.addEventListener('canplay', ensurePlay);
+
+    let lastVidTime = -1;
+    let stallTicks = 0;
+    setInterval(() => {
+      if (paused) return;
+      ensurePlay();
+      syncBgm();
+      if (vid.readyState >= 2 && !vid.paused) {
+        if (Math.abs(vid.currentTime - lastVidTime) < 1e-4) {
+          stallTicks++;
+          if (stallTicks >= 3) {
+            try { vid.currentTime = (vid.currentTime + 0.05) % Math.max(0.1, vid.duration || 7.0); } catch (_) {}
+            ensurePlay();
+            stallTicks = 0;
+          }
+        } else {
+          stallTicks = 0;
+        }
+        lastVidTime = vid.currentTime;
+      }
+    }, 1000);
+
+    // Resize canvas cleanly
+    let W = 1920, H = 1080, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Mouse micro-parallax
+    window.addEventListener('mousemove', (e) => {
+      if (!cfg.mouseParallax) { targetX = 0; targetY = 0; return; }
+      const nx = (e.clientX / Math.max(1, W) - 0.5) * 2.0;
+      const ny = (e.clientY / Math.max(1, H) - 0.5) * 2.0;
+      targetX = -nx * 14.0 * cfg.parallaxStrength;
+      targetY = -ny * 8.0 * cfg.parallaxStrength;
+    });
+    window.addEventListener('mouseleave', () => { targetX = 0; targetY = 0; });
+
+    // Subtle microscopic 2.17 K cryo frost motes
+    const MOTE_COUNT = 38;
+    const motes = [];
+    for (let i = 0; i < MOTE_COUNT; i++) {
+      const warm = (i % 5 === 0);
+      motes.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.9,
+        vx: (0.0025 + Math.random() * 0.0045) * (Math.random() < 0.7 ? 1 : -0.4),
+        vy: -(0.004 + Math.random() * 0.008),
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.45 + Math.random() * 0.85,
+        baseAlpha: 0.09 + Math.random() * 0.22,
+        warm,
+      });
+    }
+
+    // Wallpaper Engine Audio Listener
+    if (window.wallpaperRegisterAudioListener) {
+      window.wallpaperRegisterAudioListener((audioArray) => {
+        if (!audioArray || !audioArray.length) { audioLevel = 0; return; }
+        let sum = 0;
+        const bins = Math.min(24, audioArray.length);
+        for (let i = 0; i < bins; i++) sum += Math.min(1.0, audioArray[i]);
+        audioLevel = Math.min(1.0, (sum / bins) * 2.4);
+      });
+    }
+
+    // Wallpaper Engine Property Listener
+    window.wallpaperPropertyListener = {
+      applyUserProperties: (props) => {
+        if (props.mouse_parallax !== undefined) cfg.mouseParallax = !!props.mouse_parallax.value;
+        if (props.parallax_strength !== undefined) cfg.parallaxStrength = Number(props.parallax_strength.value) / 100.0;
+        if (props.show_cryo_motes !== undefined) cfg.showCryoMotes = !!props.show_cryo_motes.value;
+        if (props.show_optical_glow !== undefined) cfg.showOpticalGlow = !!props.show_optical_glow.value;
+        if (props.audio_reactive !== undefined) cfg.audioReactive = !!props.audio_reactive.value;
+        if (props.video_speed !== undefined) {
+          cfg.videoSpeed = Math.max(0.5, Math.min(1.5, Number(props.video_speed.value) / 100.0));
+          vid.playbackRate = cfg.videoSpeed;
+        }
+        if (props.show_clock !== undefined) { cfg.showClock = !!props.show_clock.value; applyClockLayout(); }
+        if (props.clock_position !== undefined) { cfg.clockPosition = String(props.clock_position.value || 'bl'); applyClockLayout(); }
+        if (props.clock_24h !== undefined) { cfg.clock24h = !!props.clock_24h.value; updateClock(); }
+        if (props.show_seconds !== undefined) { cfg.showSeconds = !!props.show_seconds.value; updateClock(); }
+        if (props.play_bgm !== undefined) { cfg.playBgm = !!props.play_bgm.value; syncBgm(); }
+        if (props.bgm_volume !== undefined) { cfg.bgmVolume = Number(props.bgm_volume.value) / 100.0; syncBgm(); }
+        if (!cfg.mouseParallax) { targetX = 0; targetY = 0; }
+      },
+      setPaused: (isPaused) => {
+        paused = !!isPaused;
+        if (paused) {
+          vid.pause();
+          bgm.pause();
+        } else {
+          ensurePlay();
+          syncBgm();
+        }
+      },
+    };
+
+    let lastTs = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - lastTs) * 0.001);
+      lastTs = now;
+      if (paused) return;
+
+      // Damped parallax with snap-to-rest (zero subpixel shimmer)
+      const ease = 1.0 - Math.exp(-5.5 * dt);
+      curX += (targetX - curX) * ease;
+      curY += (targetY - curY) * ease;
+      if (Math.abs(targetX - curX) < 0.02) curX = targetX;
+      if (Math.abs(targetY - curY) < 0.02) curY = targetY;
+
+      const overscan = cfg.mouseParallax ? (1.0 + 0.026 * cfg.parallaxStrength) : 1.0;
+      sceneLayer.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${overscan.toFixed(4)})`;
+      clockLayer.style.transform = `translate3d(${(curX * 0.35).toFixed(2)}px, ${(curY * 0.35).toFixed(2)}px, 0)`;
+
+      // Smooth audio envelope
+      const targetAudio = cfg.audioReactive ? audioLevel : 0;
+      audioSmooth += (targetAudio - audioSmooth) * (1.0 - Math.exp(-8.0 * dt));
+
+      ctx.clearRect(0, 0, W, H);
+      const t = now * 0.001;
+
+      // 1. Subtle optical breathing on 2.17 K quartz chamber & 587.6 nm probe tip
+      if (cfg.showOpticalGlow) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 1.15);
+        const aBoost = audioSmooth * 0.35;
+
+        const qx = W * 0.415, qy = H * 0.725;
+        const qr = Math.min(W, H) * 0.22;
+        const qAlpha = (0.045 + 0.030 * pulse + aBoost * 0.06);
+        const qGrad = ctx.createRadialGradient(qx, qy, 0, qx, qy, qr);
+        qGrad.addColorStop(0.0, `rgba(210, 234, 255, ${(qAlpha * 1.15).toFixed(4)})`);
+        qGrad.addColorStop(0.45, `rgba(155, 205, 255, ${(qAlpha * 0.55).toFixed(4)})`);
+        qGrad.addColorStop(1.0, 'rgba(155, 205, 255, 0)');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = qGrad;
+        ctx.fillRect(qx - qr, qy - qr, qr * 2, qr * 2);
+
+        const px = W * 0.506, py = H * 0.878;
+        const pr = Math.min(W, H) * 0.11;
+        const pAlpha = (0.065 + 0.045 * (0.5 + 0.5 * Math.sin(t * 1.7 + 1.2)) + aBoost * 0.09);
+        const pGrad = ctx.createRadialGradient(px, py, 0, px, py, pr);
+        pGrad.addColorStop(0.0, `rgba(255, 218, 150, ${(pAlpha * 1.35).toFixed(4)})`);
+        pGrad.addColorStop(0.4, `rgba(255, 185, 95, ${(pAlpha * 0.55).toFixed(4)})`);
+        pGrad.addColorStop(1.0, 'rgba(255, 185, 95, 0)');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+      }
+
+      // 2. Microscopic 2.17 K frost dust motes
+      if (cfg.showCryoMotes) {
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.y < -0.03) { m.y = 1.03; m.x = Math.random(); }
+          if (m.x > 1.03) m.x = -0.03;
+          if (m.x < -0.03) m.x = 1.03;
+
+          const tw = 0.55 + 0.45 * Math.sin(t * m.speed + m.phase);
+          const alpha = m.baseAlpha * tw * (1.0 + audioSmooth * 0.35);
+          const mx = m.x * W;
+          const my = m.y * H;
+          const r = m.r * (W / 1920);
+
+          const g = ctx.createRadialGradient(mx, my, 0, mx, my, r * 2.6);
+          if (m.warm) {
+            g.addColorStop(0, `rgba(255, 224, 175, ${alpha.toFixed(4)})`);
+            g.addColorStop(1, 'rgba(255, 224, 175, 0)');
+          } else {
+            g.addColorStop(0, `rgba(215, 236, 255, ${alpha.toFixed(4)})`);
+            g.addColorStop(1, 'rgba(215, 236, 255, 0)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(mx, my, r * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    ensurePlay();
+    syncBgm();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
