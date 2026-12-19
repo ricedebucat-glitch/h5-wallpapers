@@ -1,0 +1,7 @@
+/*
+ * PROJECT ARGON // GEMINI — page shell
+ * Unpacked unchanged from the original standalone wallpaper.
+ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #F4F1EC; overflow: hidden; }
+canvas#wp { width: 100vw; height: 100vh; object-fit: cover; display: block; }
