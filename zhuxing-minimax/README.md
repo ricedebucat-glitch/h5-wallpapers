@@ -1,7 +1,8 @@
 # Mega Project // 03 · 逐星 (*Per aspera ad astra*) — Wenchang × MiniMax [4K 60FPS]
 
 > **「超级工程 × 国产大模型」系列第三期** · 中国文昌航天发射场（`19°36'N 110°57'E`）× 驻场航天记者 **MiniMax**。  
-> *Per aspera ad astra — Through hardships to the stars.*
+> *Per aspera ad astra — Through hardships to the stars.*  
+> **Steam Workshop**: https://steamcommunity.com/sharedfiles/filedetails/?id=3858854799
 
 ![Preview](preview.jpg)
 
