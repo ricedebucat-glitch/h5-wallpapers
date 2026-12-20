@@ -1,0 +1,102 @@
+{
+  "contentrating": "Everyone",
+  "description": "Mega Project // 05 · 《定澜》(Still Waters) — 金沙江白鹤滩水电站 289M 双曲拱坝 × 智谱 GLM 4K60 动态壁纸。\n原生 4K 60fps 零叠化无缝循环：严谨还原川滇干热河谷 289 米混凝土双曲拱坝、坝顶 6 矩形表孔与坝身中上部 7 泄洪深孔抛物线泄洪、碧青色金沙江库水与峡谷水雾彩虹，以及站在高空崖壁水文巡检台上的纯黑长直发科研狐 GLM。\n内置 WebGL2 高原峡谷光学着色器（阳光水雾微粒漂浮、峡谷彩虹与库面日光非线性有机微光呼吸）、右上角/左上角《定澜》标题与时钟开关及三层微视差。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《定澜 · Still Waters》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "右上角（推荐）/ Top-Right", "value": "tr" },
+          { "label": "左上角 / Top-Left", "value": "tl" }
+        ],
+        "order": 91,
+        "text": "标题位置 / Title Position",
+        "type": "combo",
+        "value": "tr"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
+        "order": 100,
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_optical_glow": {
+        "order": 102,
+        "text": "峡谷彩虹与库面日光非线性微光 / Rainbow & Sun-Glint Breath",
+        "type": "bool",
+        "value": true
+      },
+      "show_canyon_mist": {
+        "order": 103,
+        "text": "泄洪日光水雾微粒 / Sunlit Canyon Spray Motes",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "音频律动微光 / Audio Reactive Shimmer",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 106,
+        "text": "背景音乐 (Experience - Ludovico Einaudi) / Enable BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%) / BGM Volume",
+        "type": "slider",
+        "value": 35
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Landscape",
+    "Nature",
+    "GLM"
+  ],
+  "title": "Mega Project // 05 · 定澜 (Still Waters) — 白鹤滩水电站 × GLM [4K 60FPS]",
+  "type": "web",
+  "version": 1
+}

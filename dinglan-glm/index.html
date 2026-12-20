@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mega Project // 05 · 定澜 (Still Waters) — 白鹤滩水电站 × GLM</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #0d141c;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+      background: #0d141c;
+    }
+    #sceneLayer {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    #vidA {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    #glCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    /* Subtle top-right scrim for crisp readability over bright highland sunlight */
+    #topScrim {
+      position: absolute;
+      top: 0; right: 0;
+      width: 44vw; height: 28vh;
+      background: radial-gradient(ellipse at 100% 0%, rgba(12, 20, 32, 0.44) 0%, rgba(12, 20, 32, 0.16) 46%, rgba(12, 20, 32, 0) 78%);
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #titleBlock {
+      position: absolute;
+      top: 3.8vh;
+      z-index: 10;
+      pointer-events: none;
+      color: rgba(248, 250, 255, 0.96);
+      text-shadow: 0 2px 18px rgba(8, 16, 28, 0.72), 0 1px 4px rgba(8, 16, 28, 0.85);
+      transition: opacity 0.35s ease;
+      will-change: transform;
+    }
+    #titleBlock.pos-tr { right: 3.2vw; text-align: right; }
+    #titleBlock.pos-tl { left: 3.2vw; text-align: left; }
+    .mp-kicker {
+      font-size: clamp(10px, 0.78vw, 15px);
+      letter-spacing: 0.24em;
+      color: rgba(235, 244, 255, 0.88);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.65em;
+    }
+    #titleBlock.pos-tr .mp-kicker { justify-content: flex-end; }
+    #titleBlock.pos-tr .mp-kicker .bar { order: 2; }
+    .mp-kicker .bar {
+      display: inline-block;
+      width: clamp(20px, 1.8vw, 34px);
+      height: 2px;
+      background: linear-gradient(90deg, rgba(140, 224, 214, 0.95), rgba(255, 226, 170, 0.95));
+      border-radius: 1px;
+    }
+    .mp-main-row {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(12px, 1.1vw, 22px);
+      margin-top: 0.35vh;
+    }
+    #titleBlock.pos-tr .mp-main-row { flex-direction: row-reverse; }
+    .mp-zh {
+      font-family: "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+      font-size: clamp(38px, 4.0vw, 76px);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      line-height: 1.04;
+      color: rgba(252, 253, 255, 0.98);
+    }
+    .mp-meta-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35vh;
+    }
+    .mp-latin {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(15px, 1.32vw, 25px);
+      letter-spacing: 0.04em;
+      color: rgba(240, 246, 255, 0.94);
+    }
+    .mp-sub {
+      font-size: clamp(9px, 0.64vw, 12px);
+      letter-spacing: 0.22em;
+      color: rgba(226, 238, 252, 0.80);
+    }
+    .mp-rule {
+      margin-top: 0.9vh;
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(255, 226, 170, 0.0), rgba(196, 236, 242, 0.72), rgba(255, 236, 196, 0.85));
+    }
+    #titleBlock.pos-tl .mp-rule {
+      background: linear-gradient(90deg, rgba(255, 236, 196, 0.85), rgba(196, 236, 242, 0.72), rgba(255, 226, 170, 0.0));
+    }
+    #clockLayer {
+      position: absolute;
+      right: 3.2vw;
+      bottom: 3.6vh;
+      text-align: right;
+      z-index: 10;
+      pointer-events: none;
+      color: rgba(248, 251, 255, 0.92);
+      text-shadow: 0 2px 16px rgba(8, 14, 24, 0.78);
+      transition: opacity 0.35s ease;
+      will-change: transform;
+    }
+    #clockTime {
+      font-family: "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
+      font-size: clamp(32px, 3.1vw, 58px);
+      font-weight: 200;
+      letter-spacing: 0.06em;
+      line-height: 1.0;
+    }
+    #clockTime .colon { transition: opacity 0.25s ease; margin: 0 0.04em; }
+    #clockDate {
+      margin-top: 0.55vh;
+      font-size: clamp(10px, 0.68vw, 13px);
+      letter-spacing: 0.22em;
+      color: rgba(232, 242, 252, 0.80);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="sceneLayer">
+      <video id="vidA" src="bg_4k.webm" autoplay loop muted playsinline preload="auto"></video>
+      <canvas id="glCanvas"></canvas>
+    </div>
+
+    <div id="topScrim"></div>
+
+    <div id="titleBlock" class="pos-tr">
+      <div class="mp-kicker"><span class="bar"></span>MEGA PROJECT // 05 · BAIHETAN DAM 289M</div>
+      <div class="mp-main-row">
+        <div class="mp-zh">定澜</div>
+        <div class="mp-meta-col">
+          <div class="mp-latin">Still Waters</div>
+          <div class="mp-sub">GLM · ZHIPU · JINSHA RIVER CANYON</div>
+        </div>
+      </div>
+      <div class="mp-rule"></div>
+    </div>
+
+    <div id="clockLayer">
+      <div id="clockTime"><span id="clkH">00</span><span class="colon" id="clkColon">:</span><span id="clkM">00</span></div>
+      <div id="clockDate">DEC 20 · SUN · BAIHETAN 289M</div>
+    </div>
+    <audio id="bgm" src="bgm_experience.ogg" loop preload="auto"></audio>
+  </div>
+
+  <script>
+  (() => {
+    const sceneLayer = document.getElementById('sceneLayer');
+    const titleBlock = document.getElementById('titleBlock');
+    const topScrim = document.getElementById('topScrim');
+    const clockLayer = document.getElementById('clockLayer');
+    const vid = document.getElementById('vidA');
+    const bgm = document.getElementById('bgm');
+    const canvas = document.getElementById('glCanvas');
+
+    const elH = document.getElementById('clkH');
+    const elM = document.getElementById('clkM');
+    const elColon = document.getElementById('clkColon');
+    const elDate = document.getElementById('clockDate');
+
+    const cfg = {
+      showTitleBlock: true,
+      titlePosition: 'tr',
+      showClock: true,
+      clock24h: true,
+      mouseParallax: true,
+      parallaxStrength: 1.0,
+      showOpticalGlow: true,
+      showCanyonMist: true,
+      audioReactive: true,
+      videoSpeed: 1.0,
+      enableBgm: true,
+      bgmVolume: 0.35,
+    };
+
+    let paused = false;
+    let targetX = 0, targetY = 0;
+    let curX = 0, curY = 0;
+    let audioLevel = 0;
+    let audioSmooth = 0;
+
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    function updateClock() {
+      const d = new Date();
+      let h = d.getHours();
+      if (!cfg.clock24h) { h = h % 12; if (h === 0) h = 12; }
+      const m = d.getMinutes();
+      const s = d.getSeconds();
+      elH.textContent = String(h).padStart(2, '0');
+      elM.textContent = String(m).padStart(2, '0');
+      elColon.style.opacity = (s % 2 === 0) ? '0.88' : '0.32';
+      elDate.textContent = `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')} · ${DAYS[d.getDay()]} · BAIHETAN 289M`;
+    }
+    function applyLayout() {
+      titleBlock.style.opacity = cfg.showTitleBlock ? '1' : '0';
+      titleBlock.className = `pos-${cfg.titlePosition}`;
+      topScrim.style.opacity = (cfg.showTitleBlock && cfg.titlePosition === 'tr') ? '1' : '0';
+      clockLayer.style.opacity = cfg.showClock ? '1' : '0';
+      updateClock();
+    }
+    applyLayout();
+    setInterval(updateClock, 500);
+
+    // Native GPU <video> CEF watchdog
+    vid.playbackRate = 1.0;
+    function ensurePlay() {
+      if (paused) return;
+      if (vid.paused || vid.ended) {
+        if (vid.ended) { try { vid.currentTime = 0; } catch (_) {} }
+        const p = vid.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+    function syncBgm() {
+      if (!bgm) return;
+      bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+      if (!paused && cfg.enableBgm && cfg.bgmVolume > 0.001) {
+        if (bgm.paused) {
+          const p = bgm.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } else {
+        if (!bgm.paused) bgm.pause();
+      }
+    }
+    window.addEventListener('pointerdown', syncBgm, { passive: true });
+    vid.addEventListener('ended', () => { try { vid.currentTime = 0; } catch (_) {} ensurePlay(); });
+    vid.addEventListener('canplay', () => { ensurePlay(); syncBgm(); });
+
+    let lastVidTime = -1;
+    let stallTicks = 0;
+    setInterval(() => {
+      if (paused) return;
+      ensurePlay();
+      if (vid.readyState >= 2 && !vid.paused) {
+        if (Math.abs(vid.currentTime - lastVidTime) < 1e-4) {
+          stallTicks++;
+          if (stallTicks >= 3) {
+            try { vid.currentTime = (vid.currentTime + 0.05) % Math.max(0.1, vid.duration || 7.0); } catch (_) {}
+            ensurePlay();
+            stallTicks = 0;
+          }
+        } else { stallTicks = 0; }
+        lastVidTime = vid.currentTime;
+      }
+    }, 1000);
+
+    // ---------------- WebGL2 Highland Canyon Optical Engine ----------------
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+    let W = 1920, H = 1080, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    }
+    function createProgram(vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      return p;
+    }
+
+    let progGlow = null, vaoQuad = null;
+    let progMotes = null, vaoMotes = null, N_MOTES = 96;
+
+    if (gl) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+
+      // 1. Subtle canyon rainbow & reservoir sun-glint organic breath
+      const vsQuad = `#version 300 es
+        in vec2 aPos;
+        out vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          vUv.y = 1.0 - vUv.y;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }`;
+      const fsGlow = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform float uTime;
+        uniform float uAudio;
+        uniform float uAspect;
+        uniform float uEnableGlow;
+
+        float organicBreath(float ph) {
+          float s = ph + 0.36 * sin(ph) + 0.11 * sin(2.0 * ph);
+          return pow(0.5 + 0.5 * sin(s), 2.2);
+        }
+
+        void main() {
+          if (uEnableGlow < 0.5) { fragColor = vec4(0.0); return; }
+          vec2 uv = vUv;
+          vec3 col = vec3(0.0);
+          float aud = uAudio * 0.25;
+
+          // 1. Subtle sunlit highland rim-bloom near GLM hair & mist crest (0.37, 0.43)
+          float bSun = organicBreath(uTime * 0.62);
+          vec2 dSun = (uv - vec2(0.365, 0.425)) * vec2(uAspect, 1.0);
+          float gSun = exp(-dot(dSun, dSun) * 16.0) * (0.012 + 0.022 * bSun + aud * 0.018);
+          col += vec3(1.00, 0.92, 0.78) * gSun;
+
+          // 2. Delicate sunlit canyon rainbow mist shimmer (0.56, 0.52)
+          float bBow = organicBreath(uTime * 0.78 + 1.4);
+          vec2 dBow = (uv - vec2(0.575, 0.515)) * vec2(uAspect, 1.0);
+          float gBow = exp(-dot(dBow, dBow) * 28.0) * (0.010 + 0.024 * bBow + aud * 0.020);
+          col += vec3(0.92, 0.96, 1.00) * gBow;
+
+          // 3. Distant Jinsha River reservoir sun-reflection breath (0.76, 0.14)
+          float bRes = organicBreath(uTime * 0.55 + 2.7);
+          vec2 dRes = (uv - vec2(0.755, 0.145)) * vec2(uAspect, 1.0);
+          float gRes = exp(-dot(dRes, dRes) * 34.0) * (0.010 + 0.022 * bRes);
+          col += vec3(1.00, 0.95, 0.84) * gRes;
+
+          fragColor = vec4(col, 0.0);
+        }`;
+
+      progGlow = createProgram(vsQuad, fsGlow);
+      vaoQuad = gl.createVertexArray();
+      gl.bindVertexArray(vaoQuad);
+      const qBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const locPos = gl.getAttribLocation(progGlow, 'aPos');
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      // 2. Sunlit canyon spray mist micro-droplets rising gently from plunge pool into afternoon light
+      const vsMotes = `#version 300 es
+        in vec4 aSeed;   // x0, y0, size, speed
+        in vec2 aMeta;   // phase, depth
+        uniform float uTime;
+        uniform float uDpr;
+        uniform float uAudio;
+        out float vAlpha;
+        out float vDepth;
+        void main() {
+          float t = fract(aSeed.w * uTime * 0.032 + aMeta.x);
+          // Drift gently upward and left-to-right in sunlit canyon air
+          float x = aSeed.x + (t - 0.5) * (0.14 + 0.08 * aMeta.y) + 0.018 * sin(uTime * 0.45 + aMeta.x * 6.2831);
+          float y = aSeed.y - t * (0.18 + 0.10 * aMeta.y);
+          float env = smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.78, t);
+          float tw = 0.65 + 0.35 * sin(uTime * (0.8 + aSeed.w) + aMeta.x * 12.56);
+          vAlpha = env * tw * (0.16 + 0.22 * aMeta.y + uAudio * 0.10);
+          vDepth = aMeta.y;
+          gl_Position = vec4(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);
+          gl_PointSize = aSeed.z * uDpr * (0.8 + 0.5 * aMeta.y);
+        }`;
+      const fsMotes = `#version 300 es
+        precision highp float;
+        in float vAlpha;
+        in float vDepth;
+        out vec4 fragColor;
+        void main() {
+          vec2 d = gl_PointCoord - 0.5;
+          float r2 = dot(d, d);
+          if (r2 > 0.25) discard;
+          float soft = exp(-r2 * 18.0);
+          vec3 col = mix(vec3(0.84, 0.94, 0.98), vec3(1.00, 0.93, 0.78), vDepth);
+          fragColor = vec4(col * soft * vAlpha, 0.0);
+        }`;
+
+      progMotes = createProgram(vsMotes, fsMotes);
+      const seeds = new Float32Array(N_MOTES * 4);
+      const metas = new Float32Array(N_MOTES * 2);
+      let s = 20261220;
+      const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < N_MOTES; i++) {
+        // Concentrate spray motes around sunlit canyon mist & foreground golden air (x: 0.22..0.78, y: 0.38..0.95)
+        seeds[i * 4 + 0] = 0.22 + rand() * 0.58;
+        seeds[i * 4 + 1] = 0.42 + rand() * 0.54;
+        seeds[i * 4 + 2] = 2.6 + rand() * 5.2;
+        seeds[i * 4 + 3] = 0.45 + rand() * 0.95;
+        metas[i * 2 + 0] = rand();
+        metas[i * 2 + 1] = rand();
+      }
+      vaoMotes = gl.createVertexArray();
+      gl.bindVertexArray(vaoMotes);
+      const b1 = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b1);
+      gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+      const l1 = gl.getAttribLocation(progMotes, 'aSeed');
+      gl.enableVertexAttribArray(l1);
+      gl.vertexAttribPointer(l1, 4, gl.FLOAT, false, 0, 0);
+      const b2 = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b2);
+      gl.bufferData(gl.ARRAY_BUFFER, metas, gl.STATIC_DRAW);
+      const l2 = gl.getAttribLocation(progMotes, 'aMeta');
+      gl.enableVertexAttribArray(l2);
+      gl.vertexAttribPointer(l2, 2, gl.FLOAT, false, 0, 0);
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (!cfg.mouseParallax) { targetX = 0; targetY = 0; return; }
+      const nx = (e.clientX / Math.max(1, W) - 0.5) * 2.0;
+      const ny = (e.clientY / Math.max(1, H) - 0.5) * 2.0;
+      targetX = -nx * 14.0 * cfg.parallaxStrength;
+      targetY = -ny * 8.0 * cfg.parallaxStrength;
+    });
+    window.addEventListener('mouseleave', () => { targetX = 0; targetY = 0; });
+
+    if (window.wallpaperRegisterAudioListener) {
+      window.wallpaperRegisterAudioListener((audioArray) => {
+        if (!audioArray || !audioArray.length) { audioLevel = 0; return; }
+        let sum = 0;
+        const bins = Math.min(24, audioArray.length);
+        for (let i = 0; i < bins; i++) sum += Math.min(1.0, audioArray[i]);
+        audioLevel = Math.min(1.0, (sum / bins) * 2.0);
+      });
+    }
+
+    window.wallpaperPropertyListener = {
+      applyUserProperties: (props) => {
+        if (props.show_title_block !== undefined) { cfg.showTitleBlock = !!props.show_title_block.value; applyLayout(); }
+        if (props.title_position !== undefined) { cfg.titlePosition = String(props.title_position.value || 'tr'); applyLayout(); }
+        if (props.show_clock !== undefined) { cfg.showClock = !!props.show_clock.value; applyLayout(); }
+        if (props.clock_24h !== undefined) { cfg.clock24h = !!props.clock_24h.value; updateClock(); }
+        if (props.mouse_parallax !== undefined) cfg.mouseParallax = !!props.mouse_parallax.value;
+        if (props.parallax_strength !== undefined) cfg.parallaxStrength = Number(props.parallax_strength.value) / 100.0;
+        if (props.show_optical_glow !== undefined) cfg.showOpticalGlow = !!props.show_optical_glow.value;
+        if (props.show_canyon_mist !== undefined) cfg.showCanyonMist = !!props.show_canyon_mist.value;
+        if (props.audio_reactive !== undefined) cfg.audioReactive = !!props.audio_reactive.value;
+        if (props.video_speed !== undefined) {
+          cfg.videoSpeed = Math.max(0.5, Math.min(1.5, Number(props.video_speed.value) / 100.0));
+          vid.playbackRate = cfg.videoSpeed;
+        }
+        if (props.enable_bgm !== undefined) { cfg.enableBgm = !!props.enable_bgm.value; syncBgm(); }
+        if (props.bgm_volume !== undefined) { cfg.bgmVolume = Math.max(0, Math.min(1, Number(props.bgm_volume.value) / 100.0)); syncBgm(); }
+        if (!cfg.mouseParallax) { targetX = 0; targetY = 0; }
+      },
+      setPaused: (isPaused) => {
+        paused = !!isPaused;
+        if (paused) { vid.pause(); if (bgm && !bgm.paused) bgm.pause(); }
+        else { ensurePlay(); syncBgm(); }
+      },
+    };
+
+    let lastTs = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - lastTs) * 0.001);
+      lastTs = now;
+      if (paused) return;
+
+      const ease = 1.0 - Math.exp(-5.5 * dt);
+      curX += (targetX - curX) * ease;
+      curY += (targetY - curY) * ease;
+      if (Math.abs(targetX - curX) < 0.02) curX = targetX;
+      if (Math.abs(targetY - curY) < 0.02) curY = targetY;
+
+      const overscan = cfg.mouseParallax ? (1.0 + 0.026 * cfg.parallaxStrength) : 1.0;
+      sceneLayer.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${overscan.toFixed(4)})`;
+      titleBlock.style.transform = `translate3d(${(-curX * 0.45).toFixed(2)}px, ${(-curY * 0.45).toFixed(2)}px, 0)`;
+      clockLayer.style.transform = `translate3d(${(curX * 0.35).toFixed(2)}px, ${(curY * 0.35).toFixed(2)}px, 0)`;
+
+      const targetAudio = cfg.audioReactive ? audioLevel : 0;
+      audioSmooth += (targetAudio - audioSmooth) * (1.0 - Math.exp(-7.5 * dt));
+
+      if (gl) {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        const t = now * 0.001;
+        if (progGlow) {
+          gl.useProgram(progGlow);
+          gl.uniform1f(gl.getUniformLocation(progGlow, 'uTime'), t);
+          gl.uniform1f(gl.getUniformLocation(progGlow, 'uAudio'), audioSmooth);
+          gl.uniform1f(gl.getUniformLocation(progGlow, 'uAspect'), W / Math.max(1, H));
+          gl.uniform1f(gl.getUniformLocation(progGlow, 'uEnableGlow'), cfg.showOpticalGlow ? 1.0 : 0.0);
+          gl.bindVertexArray(vaoQuad);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        if (progMotes && cfg.showCanyonMist) {
+          gl.useProgram(progMotes);
+          gl.uniform1f(gl.getUniformLocation(progMotes, 'uTime'), t);
+          gl.uniform1f(gl.getUniformLocation(progMotes, 'uDpr'), DPR);
+          gl.uniform1f(gl.getUniformLocation(progMotes, 'uAudio'), audioSmooth);
+          gl.bindVertexArray(vaoMotes);
+          gl.drawArrays(gl.POINTS, 0, N_MOTES);
+        }
+      }
+    }
+
+    ensurePlay();
+    syncBgm();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
