@@ -1,0 +1,111 @@
+{
+  "contentrating": "Everyone",
+  "description": "Suprematism (Malevich / El Lissitzky Proun) × Turing Machine × Music Box × Paper Tape. Harness-Terminal safe 60fps Canvas 2D wallpaper with Void Ivory & Obsidian Void themes, asymmetric square/bar punched tape, 24-bar levitating acoustic plane, live audio tape punching, optional pure-code F#m music box chime, and toggleable Hero slot.",
+  "file": "index.html",
+  "supportsaudioprocessing": true,
+  "general": {
+    "properties": {
+      "theme": {
+        "index": 0,
+        "order": 100,
+        "text": "纸面主题 (Light / Harness Dark)",
+        "type": "combo",
+        "value": "light",
+        "options": [
+          {
+            "label": "浅色高键纸面 (Light Studio)",
+            "value": "light"
+          },
+          {
+            "label": "Harness 终端暗色 (Dark Terminal)",
+            "value": "dark"
+          }
+        ]
+      },
+      "show_hero": {
+        "index": 1,
+        "order": 101,
+        "text": "显示基础 Gemini G-01 剪影 (Hero Slot)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "index": 2,
+        "order": 102,
+        "text": "居中顶部无框时钟 (Centered-Top Clock)",
+        "type": "bool",
+        "value": true
+      },
+      "sys_audio_react": {
+        "index": 3,
+        "order": 103,
+        "text": "系统音频联动：24齿音梳 + 实时打孔 (Live Audio Punch)",
+        "type": "bool",
+        "value": true
+      },
+      "musicbox_sound": {
+        "index": 4,
+        "order": 104,
+        "text": "纯代码八音盒自鸣彩蛋 (Built-in Music Box Chime)",
+        "type": "bool",
+        "value": false
+      },
+      "musicbox_volume": {
+        "index": 5,
+        "order": 105,
+        "text": "八音盒自鸣音量 (Chime Volume)",
+        "type": "slider",
+        "value": 28,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "tape_speed": {
+        "index": 6,
+        "order": 106,
+        "text": "纸带走速 (Tape Speed %)",
+        "type": "slider",
+        "value": 100,
+        "min": 40,
+        "max": 160,
+        "editable": true
+      },
+      "mouse_parallax": {
+        "index": 7,
+        "order": 107,
+        "text": "鼠标微视差强度 (Mouse Parallax %)",
+        "type": "slider",
+        "value": 55,
+        "min": 0,
+        "max": 100,
+        "editable": true
+      },
+      "quiet_mode": {
+        "index": 8,
+        "order": 108,
+        "text": "极致安静终端模式 (Ultra-Quiet Mode)",
+        "type": "bool",
+        "value": false
+      },
+      "enable_full_sweep": {
+        "index": 9,
+        "order": 109,
+        "text": "开启周期性负片纸带扫掠 (Optional Inverted Sweep)",
+        "type": "bool",
+        "value": false
+      }
+    }
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Abstract",
+    "Sci-Fi",
+    "Minimalist",
+    "Audio Responsive",
+    "Clock"
+  ],
+  "title": "Antigravity · Gemini G-01 — 01 至上主义 Suprematism (Turing Music Box 60fps)",
+  "type": "web",
+  "version": 1
+}
