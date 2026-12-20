@@ -17,7 +17,7 @@ const HERO_DEFAULT = {
   anchorX: 1.038,
   anchorY: 1.02,
   heightRatio: 0.935,
-  parallaxPx: 10,
+  parallaxPx: 18,
 };
 
 // Shared 24-tine Celestial D-Lydian / F#m steel comb tuning (D4 -> F#7)
@@ -867,17 +867,21 @@ function createStyleRenderer() {
     // 24 Graduated floating vertical Suprematist bars
     const barStartX = combX0 + 8;
     const barSpan = combX1 - combX0 - 16;
+    const peaks = state.peakHold24;
+    const live = Boolean(state.liveAudioActive);
     for (let i = 0; i < NUM_TINES; i++) {
       const frac = i / (NUM_TINES - 1);
       const bx = barStartX + frac * barSpan;
       const isBass = i < 12;
       const datumY = isBass ? bassDatumY : trebDatumY;
-      const len = 88 - frac * 46;
-      const barW = 4.6 - frac * 2.2;
+      const baseLen = 84 - frac * 42;
+      const barW = 5.0 - frac * 2.1;
       const e = clamp(state.tineEnergy[i] || 0, 0, 1);
+      const pk = peaks ? clamp(peaks[i] || 0, 0, 1) : e;
 
-      // Weightless upward Suprematist micro-levitation when plucked (zero rubber wiggle!)
-      const lift = e * 7.5;
+      // Dynamic Suprematist levitation + responsive bar body
+      const lift = live ? e * 13.0 : e * 8.0;
+      const len = live ? baseLen * (0.72 + e * 0.44) : baseLen;
       const topY = datumY + 7 - lift;
 
       // Whisper-thin vertical alignment track down to pitch label row
@@ -887,23 +891,33 @@ function createStyleRenderer() {
       ctx.globalAlpha = 1;
 
       // Floating vertical monolith bar
-      if (e > 0.72 && i % 3 === 0) {
+      if (e > 0.68 && (i % 3 === 0 || e > 0.86)) {
         ctx.fillStyle = p.carmine;
-      } else if (e > 0.14) {
+      } else if (e > 0.10) {
         ctx.fillStyle = p.ochre;
       } else {
         ctx.fillStyle = isBass ? p.monolith : p.slate;
       }
-      ctx.globalAlpha = e > 0.14 ? 0.96 : isBass ? 0.82 : 0.72;
+      ctx.globalAlpha = e > 0.10 ? 0.96 : isBass ? 0.82 : 0.72;
       ctx.fillRect(bx - barW * 0.5, topY, barW, len);
       ctx.globalAlpha = 1;
 
-      // Crisp geometric counter-bar rising above datum on pluck (pure Malevich counterweight!)
-      if (e > 0.06) {
-        const echoH = 2.5 + e * 9.5;
-        ctx.fillStyle = e > 0.65 ? p.carmine : p.ochre;
-        ctx.globalAlpha = clamp(e * 1.1, 0, 0.95);
+      // Crisp geometric counter-bar rising above datum (high-dynamic FFT response!)
+      const echoMax = live ? 44.0 : 12.0;
+      if (e > 0.03) {
+        const echoH = 2.5 + Math.pow(e, 0.82) * echoMax;
+        ctx.fillStyle = e > 0.62 ? p.carmine : p.ochre;
+        ctx.globalAlpha = clamp(0.28 + e * 0.85, 0, 0.98);
         ctx.fillRect(bx - barW * 0.5, datumY - 3 - echoH, barW, echoH);
+        ctx.globalAlpha = 1;
+      }
+
+      // Precision Peak-Hold floating hairline cap above the counter-bar
+      if (live && pk > 0.06) {
+        const pkH = 2.5 + Math.pow(pk, 0.82) * echoMax;
+        ctx.fillStyle = pk > 0.62 ? p.carmine : p.ochre;
+        ctx.globalAlpha = clamp(pk * 1.15, 0, 0.95);
+        ctx.fillRect(bx - barW * 0.5, datumY - 5.5 - pkH, barW, 1.8);
         ctx.globalAlpha = 1;
       }
 
@@ -1276,6 +1290,9 @@ class TuringGalleryEngine {
     this.liveTape = Array.from({ length: NUM_STEPS }, () => []);
     this.liveAudioActive = false;
     this.extAudioBands24 = new Float32Array(NUM_TINES);
+    this.peakHold24 = new Float32Array(NUM_TINES);
+    this.audioAgcPeak = 0.22;
+    this.audioHoldTimer = 0;
 
     this.mouseTargetX = 0;
     this.mouseTargetY = 0;
@@ -1347,9 +1364,15 @@ class TuringGalleryEngine {
   }
 
   resize(forceW, forceH) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = forceW || Math.max(1, Math.floor(window.innerWidth * dpr));
-    const ch = forceH || Math.max(1, Math.floor(window.innerHeight * dpr));
+    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    let cw = forceW || Math.max(1, Math.floor(window.innerWidth * rawDpr));
+    let ch = forceH || Math.max(1, Math.floor(window.innerHeight * rawDpr));
+    // Cap backing store at 4K to keep 60fps silky smooth on high-DPI displays
+    if (!forceW && cw > 3840) {
+      const r = 3840 / cw;
+      cw = 3840;
+      ch = Math.max(1, Math.round(ch * r));
+    }
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.canvas.width = cw;
       this.canvas.height = ch;
@@ -1362,17 +1385,45 @@ class TuringGalleryEngine {
   }
 
   ingestWallpaperAudio(arr128) {
-    if (!arr128 || arr128.length < 64) return;
+    if (!arr128 || arr128.length < 32) return;
     const half = Math.min(64, Math.floor(arr128.length / 2));
+    // Logarithmic/power frequency mapping across 24 tines + adaptive AGC
+    let frameMax = 0;
+    const rawBands = new Float32Array(NUM_TINES);
     for (let k = 0; k < NUM_TINES; k++) {
-      const i0 = Math.floor((k / NUM_TINES) * (half - 2));
-      const i1 = Math.max(i0 + 1, Math.floor(((k + 1) / NUM_TINES) * (half - 1)));
+      const f0 = Math.pow(k / NUM_TINES, 1.52);
+      const f1 = Math.pow((k + 1) / NUM_TINES, 1.52);
+      const i0 = Math.min(half - 1, Math.floor(f0 * (half - 1)));
+      const i1 = Math.min(half, Math.max(i0 + 1, Math.ceil(f1 * (half - 1))));
+      let peakBin = 0;
       let sum = 0;
       for (let i = i0; i < i1; i++) {
-        sum += 0.5 * ((arr128[i] || 0) + (arr128[i + half] || 0));
+        const l = Number.isFinite(arr128[i]) ? Math.max(0, arr128[i]) : 0;
+        const r = Number.isFinite(arr128[i + half]) ? Math.max(0, arr128[i + half]) : l;
+        const v = 0.5 * (l + r);
+        sum += v;
+        if (v > peakBin) peakBin = v;
       }
-      const raw = sum / Math.max(1, i1 - i0);
-      this.extAudioBands24[k] = Math.min(1.0, Math.pow(Math.max(0, raw * (1.35 + k * 0.032)), 0.72));
+      // Blend average + peak for punchy transients, with gentle treble tilt
+      const avg = sum / Math.max(1, i1 - i0);
+      const val = (avg * 0.55 + peakBin * 0.45) * (1.0 + k * 0.055);
+      rawBands[k] = val;
+      if (val > frameMax) frameMax = val;
+    }
+
+    // Fast-attack, slow-release AGC so quiet desktop music still dances crisply
+    if (frameMax > this.audioAgcPeak) {
+      this.audioAgcPeak = this.audioAgcPeak * 0.72 + frameMax * 0.28;
+    } else {
+      this.audioAgcPeak = Math.max(0.10, this.audioAgcPeak * 0.992);
+    }
+    const normDiv = Math.max(0.10, this.audioAgcPeak * 0.92);
+
+    for (let k = 0; k < NUM_TINES; k++) {
+      const normed = rawBands[k] / normDiv;
+      // Soft knee compression + noise floor gate
+      const gated = Math.max(0, normed - 0.035) / 0.965;
+      this.extAudioBands24[k] = clamp(Math.pow(gated, 0.78), 0, 1);
     }
   }
 
@@ -1401,6 +1452,7 @@ class TuringGalleryEngine {
       liveAudioActive: this.liveAudioActive,
       liveTape: this.liveTape,
       liveBands24: this.liveBands24,
+      peakHold24: this.peakHold24,
       mouseX: this.mouseX,
       mouseY: this.mouseY,
       nowDate,
@@ -1433,15 +1485,23 @@ class TuringGalleryEngine {
         if (this.liveBands24[i] > maxAud) maxAud = this.liveBands24[i];
       }
     } else if (this.cfg.sysAudioReact) {
+      const atk = 1 - Math.exp(-Math.min(dt, 0.05) * 42.0);
+      const rel = 1 - Math.exp(-Math.min(dt, 0.05) * 11.5);
       for (let i = 0; i < NUM_TINES; i++) {
         const v = this.extAudioBands24[i] || 0;
-        this.liveBands24[i] += (v - this.liveBands24[i]) * (v > this.liveBands24[i] ? 0.42 : 0.14);
+        const rate = v > this.liveBands24[i] ? atk : rel;
+        this.liveBands24[i] += (v - this.liveBands24[i]) * rate;
         if (this.liveBands24[i] > maxAud) maxAud = this.liveBands24[i];
       }
     } else {
       for (let i = 0; i < NUM_TINES; i++) this.liveBands24[i] *= 0.85;
     }
-    this.liveAudioActive = maxAud > 0.055;
+    if (maxAud > 0.022) {
+      this.audioHoldTimer = 0.65;
+    } else if (this.audioHoldTimer > 0) {
+      this.audioHoldTimer = Math.max(0, this.audioHoldTimer - dt);
+    }
+    this.liveAudioActive = this.audioHoldTimer > 0;
 
     const nowDate = this.fixedClockDate || new Date();
     const state = this._buildStateObj(this.phase, false, nowDate);
@@ -1476,10 +1536,25 @@ class TuringGalleryEngine {
 
     for (let i = 0; i < NUM_TINES; i++) {
       if (this.audioCooldown[i] > 0) this.audioCooldown[i] -= dt;
-      if (this.liveAudioActive && this.liveBands24[i] > this.tineEnergy[i]) {
-        this.tineEnergy[i] = this.liveBands24[i];
+      if (this.liveAudioActive) {
+        // Snappy real-time tracking during live FFT so every beat pops cleanly
+        const target = this.liveBands24[i];
+        if (target >= this.tineEnergy[i]) {
+          this.tineEnergy[i] = target;
+        } else {
+          this.tineEnergy[i] *= Math.exp(-dt * (7.5 + (i / NUM_TINES) * 3.5));
+          if (this.tineEnergy[i] < target) this.tineEnergy[i] = target;
+        }
+        // Smooth gravity peak-hold cap
+        if (this.tineEnergy[i] >= this.peakHold24[i]) {
+          this.peakHold24[i] = this.tineEnergy[i];
+        } else {
+          this.peakHold24[i] = Math.max(0, this.peakHold24[i] - dt * 0.42);
+        }
+      } else {
+        this.tineEnergy[i] *= Math.exp(-dt * (2.6 + (i / NUM_TINES) * 2.1));
+        this.peakHold24[i] *= Math.exp(-dt * 4.0);
       }
-      this.tineEnergy[i] *= Math.exp(-dt * (2.6 + (i / NUM_TINES) * 2.1));
       if (this.tineEnergy[i] < 0.002) this.tineEnergy[i] = 0;
       this.tinePhase[i] += dt * (28 + i * 2.4);
     }
@@ -1517,8 +1592,11 @@ class TuringGalleryEngine {
     const drawH = img.naturalHeight * scale;
 
     const pPx = (hp.parallaxPx ?? HERO_DEFAULT.parallaxPx) * this.cfg.mouseParallax;
-    const dx = Math.round(W * (hp.anchorX ?? HERO_DEFAULT.anchorX) - drawW - this.mouseX * pPx);
-    const dy = Math.round(H * (hp.anchorY ?? HERO_DEFAULT.anchorY) - drawH + Math.max(0, -this.mouseY * pPx * 0.55));
+    // Sub-pixel floating-point coordinates (NO Math.round!) for buttery-smooth 60/144fps parallax
+    const dx = W * (hp.anchorX ?? HERO_DEFAULT.anchorX) - drawW - this.mouseX * pPx;
+    const dy = H * (hp.anchorY ?? HERO_DEFAULT.anchorY) - drawH - this.mouseY * pPx * 0.35;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, dx, dy, drawW, drawH);
   }
 
@@ -1574,8 +1652,9 @@ class TuringGalleryEngine {
       this._seedDeterministic(this.phase);
     } else {
       this.phase = (this.phase + (dt * this.cfg.tapeSpeed) / LOOP_SEC) % 1;
-      this.mouseX += (this.mouseTargetX - this.mouseX) * 0.08;
-      this.mouseY += (this.mouseTargetY - this.mouseY) * 0.08;
+      const mouseLerp = 1 - Math.exp(-Math.min(dt, 0.05) * 9.5);
+      this.mouseX += (this.mouseTargetX - this.mouseX) * mouseLerp;
+      this.mouseY += (this.mouseTargetY - this.mouseY) * mouseLerp;
       this._updateDynamics(dt);
     }
 
