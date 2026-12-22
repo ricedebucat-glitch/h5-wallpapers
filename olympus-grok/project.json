@@ -1,0 +1,61 @@
+{
+  "contentrating": "Everyone",
+  "description": "Olympus (奥林匹斯 · 云巅神座 21.9KM) — Grok 4K 60fps Seamless Loop with Seedance 2.5 Fluid Caldera Vortex, Blender Cycles OptiX 3D Optical Furnace & Ember VFX, and Surviving Mars — Main Theme (Alternative Version) BGM.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "bgm_enabled": {
+        "order": 100,
+        "text": "播放 BGM (Main Theme Alternative)",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 101,
+        "text": "BGM 音量 (%)",
+        "type": "slider",
+        "value": 60
+      },
+      "show_clock": {
+        "order": 102,
+        "text": "显示极简火星轨道时钟",
+        "type": "bool",
+        "value": false
+      },
+      "clock_position": {
+        "options": [
+          { "label": "左上角（推荐·深空区）", "value": "top-left" },
+          { "label": "右上角", "value": "top-right" },
+          { "label": "左下角", "value": "bottom-left" }
+        ],
+        "order": 103,
+        "text": "时钟位置",
+        "type": "combo",
+        "value": "top-left"
+      },
+      "clock_opacity": {
+        "max": 100,
+        "min": 20,
+        "order": 104,
+        "text": "时钟透明度 (%)",
+        "type": "slider",
+        "value": 85
+      },
+      "playback_speed": {
+        "max": 120,
+        "min": 60,
+        "order": 105,
+        "text": "画面流速 (%)",
+        "type": "slider",
+        "value": 100
+      }
+    },
+    "supportsaudioprocessing": false
+  },
+  "preview": "preview.jpg",
+  "title": "Olympus | Grok 动态壁纸 (4K 60fps · 云巅神座)",
+  "type": "web",
+  "version": 1
+}

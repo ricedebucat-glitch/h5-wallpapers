@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olympus · Grok (4K 60fps · 云巅神座 21.9KM)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0a090d;
+    user-select: none;
+    font-family: "Segoe UI Variable Display", "Segoe UI", "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  #bg-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  #clock-hud {
+    position: fixed;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 22px;
+    color: rgba(248, 240, 232, 0.94);
+    text-shadow: 0 2px 18px rgba(10, 6, 8, 0.78), 0 0 8px rgba(255, 174, 96, 0.25);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  #clock-hud.pos-top-left {
+    top: 44px;
+    left: 52px;
+    align-items: flex-start;
+    text-align: left;
+  }
+  #clock-hud.pos-top-right {
+    top: 44px;
+    right: 52px;
+    align-items: flex-end;
+    text-align: right;
+  }
+  #clock-hud.pos-bottom-left {
+    bottom: 48px;
+    left: 52px;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .time-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: clamp(46px, 4.4vw, 84px);
+    font-weight: 200;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-colon {
+    color: rgba(255, 148, 72, 0.92);
+    text-shadow: 0 0 14px rgba(255, 118, 42, 0.65);
+    animation: pulseColon 2s ease-in-out infinite;
+  }
+  .time-sec {
+    font-size: 0.34em;
+    font-weight: 300;
+    color: rgba(242, 224, 206, 0.72);
+    margin-left: 6px;
+    letter-spacing: 0.08em;
+  }
+  .meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(12px, 0.88vw, 16px);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    color: rgba(235, 222, 210, 0.78);
+    text-transform: uppercase;
+  }
+  .meta-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 138, 66, 0.92);
+    box-shadow: 0 0 8px rgba(255, 118, 42, 0.8);
+  }
+  @keyframes pulseColon {
+    0%, 100% { opacity: 0.95; }
+    50% { opacity: 0.42; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="bg-video" autoplay loop muted playsinline preload="auto" poster="preview.jpg">
+    <source src="bg_10s_4k60_vp9.webm" type="video/webm">
+  </video>
+  <audio id="bgm-audio" loop preload="auto">
+    <source src="olympus_bgm.ogg" type="audio/ogg">
+  </audio>
+  <div id="clock-hud" class="pos-top-left" aria-hidden="true">
+    <div class="time-row">
+      <span id="hh">00</span><span class="time-colon">:</span><span id="mm">00</span><span class="time-sec" id="ss">00</span>
+    </div>
+    <div class="meta-row">
+      <span id="date-str">2026.12.22</span>
+      <span class="meta-dot"></span>
+      <span>OLYMPUS · 21.9KM</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const video = document.getElementById('bg-video');
+  const audio = document.getElementById('bgm-audio');
+  const hud = document.getElementById('clock-hud');
+  const elH = document.getElementById('hh');
+  const elM = document.getElementById('mm');
+  const elS = document.getElementById('ss');
+  const elD = document.getElementById('date-str');
+
+  const cfg = {
+    bgmEnabled: true,
+    bgmVolume: 0.60,
+    showClock: false,
+    clockPos: 'top-left',
+    clockOpacity: 0.85,
+    playbackSpeed: 1.0,
+    isPaused: false,
+  };
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+  function updateClock() {
+    const now = new Date();
+    elH.textContent = pad2(now.getHours());
+    elM.textContent = pad2(now.getMinutes());
+    elS.textContent = pad2(now.getSeconds());
+    elD.textContent = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())} ${WEEK[now.getDay()]}`;
+  }
+  updateClock();
+  setInterval(updateClock, 500);
+
+  function syncAudio() {
+    audio.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+    if (cfg.bgmEnabled && !cfg.isPaused && cfg.bgmVolume > 0.001) {
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      }
+    } else {
+      if (!audio.paused) audio.pause();
+    }
+  }
+
+  function syncHud() {
+    hud.className = `pos-${cfg.clockPos}`;
+    hud.style.opacity = cfg.showClock ? String(cfg.clockOpacity) : '0';
+  }
+
+  function syncVideo() {
+    video.playbackRate = cfg.playbackSpeed;
+    if (cfg.isPaused) {
+      video.pause();
+    } else if (video.paused) {
+      video.play().catch(() => {});
+    }
+  }
+
+  window.addEventListener('pointerdown', () => syncAudio(), { passive: true });
+  video.addEventListener('canplay', () => syncVideo(), { once: true });
+
+  window.wallpaperPropertyListener = {
+    applyUserProperties(props) {
+      if (props.bgm_enabled) cfg.bgmEnabled = !!props.bgm_enabled.value;
+      if (props.bgm_volume) cfg.bgmVolume = props.bgm_volume.value / 100.0;
+      if (props.show_clock) cfg.showClock = !!props.show_clock.value;
+      if (props.clock_position && props.clock_position.value) cfg.clockPos = props.clock_position.value;
+      if (props.clock_opacity) cfg.clockOpacity = props.clock_opacity.value / 100.0;
+      if (props.playback_speed) cfg.playbackSpeed = Math.max(0.5, Math.min(1.5, props.playback_speed.value / 100.0));
+      syncAudio();
+      syncHud();
+      syncVideo();
+    },
+    setPaused(isPaused) {
+      cfg.isPaused = !!isPaused;
+      syncVideo();
+      syncAudio();
+    }
+  };
+
+  syncHud();
+  syncVideo();
+  syncAudio();
+})();
+</script>
+</body>
+</html>
