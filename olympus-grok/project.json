@@ -1,61 +1,102 @@
 {
   "contentrating": "Everyone",
-  "description": "Olympus (奥林匹斯 · 云巅神座 21.9KM) — Grok 4K 60fps Seamless Loop with Seedance 2.5 Fluid Caldera Vortex, Blender Cycles OptiX 3D Optical Furnace & Ember VFX, and Surviving Mars — Main Theme (Alternative Version) BGM.",
+  "description": "OLYMPUS (奥林匹斯 · 云巅神座 21.9KM) — Grok 4K 60fps 动态壁纸。\n原生 4K 60fps 10 秒无缝大循环：Seedance 2.5 真实流体火星火山口沙尘云涡 + Blender 4.5.9 Cycles OptiX 3D 光学塔基炉心、火星冰蓝大气弧线与屏幕外自然飞入燃烧余烬，叠加 WebGL2 实时音频律动微光、鼠标微视差与轻拂火星余烬交互，内置 Surviving Mars — Main Theme (Alternative Version) BGM 及左上角《OLYMPUS》极简标题与火星轨道时钟开关。",
   "file": "index.html",
   "general": {
     "properties": {
-      "bgm_enabled": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《OLYMPUS · 奥林匹斯》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "左上角（推荐·深空区）/ Top-Left", "value": "tl" },
+          { "label": "右上角 / Top-Right", "value": "tr" }
+        ],
+        "order": 91,
+        "text": "标题与时钟位置 / HUD Position",
+        "type": "combo",
+        "value": "tl"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
         "order": 100,
-        "text": "播放 BGM (Main Theme Alternative)",
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_webgl_optics": {
+        "order": 102,
+        "text": "WebGL2 塔基炉心与冰蓝大气微光 / WebGL2 Optical Breath",
+        "type": "bool",
+        "value": true
+      },
+      "show_cursor_embers": {
+        "order": 103,
+        "text": "鼠标轻拂火星余烬 / Cursor Ember Sparks",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "系统音频律动联动 / Audio Reactive",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 106,
+        "text": "背景音乐 (Surviving Mars - Main Theme Alt) / Enable BGM",
         "type": "bool",
         "value": true
       },
       "bgm_volume": {
         "max": 100,
         "min": 0,
-        "order": 101,
-        "text": "BGM 音量 (%)",
+        "order": 107,
+        "text": "背景音乐音量 (%) / BGM Volume",
         "type": "slider",
-        "value": 60
-      },
-      "show_clock": {
-        "order": 102,
-        "text": "显示极简火星轨道时钟",
-        "type": "bool",
-        "value": false
-      },
-      "clock_position": {
-        "options": [
-          { "label": "左上角（推荐·深空区）", "value": "top-left" },
-          { "label": "右上角", "value": "top-right" },
-          { "label": "左下角", "value": "bottom-left" }
-        ],
-        "order": 103,
-        "text": "时钟位置",
-        "type": "combo",
-        "value": "top-left"
-      },
-      "clock_opacity": {
-        "max": 100,
-        "min": 20,
-        "order": 104,
-        "text": "时钟透明度 (%)",
-        "type": "slider",
-        "value": 85
-      },
-      "playback_speed": {
-        "max": 120,
-        "min": 60,
-        "order": 105,
-        "text": "画面流速 (%)",
-        "type": "slider",
-        "value": 100
+        "value": 45
       }
     },
-    "supportsaudioprocessing": false
+    "supportsaudioprocessing": true
   },
   "preview": "preview.jpg",
-  "title": "Olympus | Grok 动态壁纸 (4K 60fps · 云巅神座)",
+  "tags": [
+    "Anime",
+    "Sci-Fi",
+    "Space",
+    "Grok"
+  ],
+  "title": "OLYMPUS · 奥林匹斯 (云巅神座 21.9KM) — Grok [4K 60FPS · WebGL2]",
   "type": "web",
   "version": 1
 }

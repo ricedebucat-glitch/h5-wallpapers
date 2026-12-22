@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Olympus · Grok (4K 60fps · 云巅神座 21.9KM)</title>
+<title>OLYMPUS · 奥林匹斯 (Grok 4K 60fps · WebGL2)</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #0a090d;
+    background: #08070b;
     user-select: none;
     font-family: "Segoe UI Variable Display", "Segoe UI", "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
   }
@@ -19,106 +19,153 @@
     inset: 0;
     overflow: hidden;
   }
-  #bg-video {
+  #video-wrap {
     position: absolute;
-    inset: 0;
+    inset: -1.6%;
+    width: 103.2%;
+    height: 103.2%;
+    will-change: transform;
+  }
+  #bg-video {
     width: 100%;
     height: 100%;
     object-fit: cover;
     pointer-events: none;
+    display: block;
   }
-  #clock-hud {
+  #gl-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  #hud {
     position: fixed;
-    z-index: 10;
+    z-index: 20;
     pointer-events: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 16px 22px;
-    color: rgba(248, 240, 232, 0.94);
-    text-shadow: 0 2px 18px rgba(10, 6, 8, 0.78), 0 0 8px rgba(255, 174, 96, 0.25);
-    opacity: 0;
-    transition: opacity 0.45s ease;
+    gap: 10px;
+    padding: 44px 54px;
+    color: rgba(248, 241, 234, 0.94);
+    text-shadow: 0 2px 22px rgba(6, 4, 10, 0.82);
+    will-change: transform;
+    transition: opacity 0.4s ease;
   }
-  #clock-hud.pos-top-left {
-    top: 44px;
-    left: 52px;
-    align-items: flex-start;
-    text-align: left;
+  #hud.pos-tl { top: 0; left: 0; align-items: flex-start; text-align: left; }
+  #hud.pos-tr { top: 0; right: 0; align-items: flex-end; text-align: right; }
+
+  #title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: opacity 0.35s ease;
   }
-  #clock-hud.pos-top-right {
-    top: 44px;
-    right: 52px;
-    align-items: flex-end;
-    text-align: right;
+  .title-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(10px, 0.72vw, 13px);
+    font-weight: 500;
+    letter-spacing: 0.28em;
+    color: rgba(255, 168, 92, 0.88);
+    text-transform: uppercase;
   }
-  #clock-hud.pos-bottom-left {
-    bottom: 48px;
-    left: 52px;
-    align-items: flex-start;
-    text-align: left;
+  .title-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ff9442;
+    box-shadow: 0 0 10px rgba(255, 132, 48, 0.9);
+  }
+  .title-main {
+    font-family: "Georgia", "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+    font-size: clamp(32px, 3.1vw, 60px);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    line-height: 1.05;
+    color: rgba(252, 246, 240, 0.95);
+  }
+  .title-sub {
+    font-size: clamp(11px, 0.78vw, 14px);
+    font-weight: 300;
+    letter-spacing: 0.22em;
+    color: rgba(196, 222, 248, 0.72);
+    text-transform: uppercase;
+  }
+  #clock-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 190, 130, 0.18);
+    transition: opacity 0.35s ease;
+  }
+  #clock-block.no-border {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
   }
   .time-row {
     display: flex;
     align-items: baseline;
-    gap: 4px;
-    font-size: clamp(46px, 4.4vw, 84px);
+    gap: 3px;
+    font-size: clamp(34px, 3.3vw, 64px);
     font-weight: 200;
     letter-spacing: 0.04em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .time-colon {
-    color: rgba(255, 148, 72, 0.92);
-    text-shadow: 0 0 14px rgba(255, 118, 42, 0.65);
-    animation: pulseColon 2s ease-in-out infinite;
+    color: rgba(255, 152, 76, 0.92);
+    text-shadow: 0 0 14px rgba(255, 118, 42, 0.6);
+    animation: pulseColon 2.4s ease-in-out infinite;
   }
   .time-sec {
     font-size: 0.34em;
     font-weight: 300;
-    color: rgba(242, 224, 206, 0.72);
+    color: rgba(232, 222, 214, 0.68);
     margin-left: 6px;
     letter-spacing: 0.08em;
   }
-  .meta-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: clamp(12px, 0.88vw, 16px);
+  .date-row {
+    font-size: clamp(11px, 0.78vw, 14px);
     font-weight: 400;
     letter-spacing: 0.16em;
-    color: rgba(235, 222, 210, 0.78);
+    color: rgba(226, 218, 212, 0.72);
     text-transform: uppercase;
-  }
-  .meta-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: rgba(255, 138, 66, 0.92);
-    box-shadow: 0 0 8px rgba(255, 118, 42, 0.8);
   }
   @keyframes pulseColon {
     0%, 100% { opacity: 0.95; }
-    50% { opacity: 0.42; }
+    50% { opacity: 0.38; }
   }
 </style>
 </head>
 <body>
 <div id="stage">
-  <video id="bg-video" autoplay loop muted playsinline preload="auto" poster="preview.jpg">
-    <source src="bg_10s_4k60_vp9.webm" type="video/webm">
-  </video>
+  <div id="video-wrap">
+    <video id="bg-video" autoplay loop muted playsinline preload="auto" poster="preview.jpg">
+      <source src="bg_10s_4k60_vp9.webm" type="video/webm">
+    </video>
+  </div>
+  <canvas id="gl-overlay"></canvas>
   <audio id="bgm-audio" loop preload="auto">
     <source src="olympus_bgm.ogg" type="audio/ogg">
   </audio>
-  <div id="clock-hud" class="pos-top-left" aria-hidden="true">
-    <div class="time-row">
-      <span id="hh">00</span><span class="time-colon">:</span><span id="mm">00</span><span class="time-sec" id="ss">00</span>
+  <div id="hud" class="pos-tl" aria-hidden="true">
+    <div id="title-block">
+      <div class="title-eyebrow"><span class="title-dot"></span><span>MARS · 21.9 KM SUMMIT</span></div>
+      <div class="title-main">OLYMPUS</div>
+      <div class="title-sub">奥林匹斯 · 云巅神座</div>
     </div>
-    <div class="meta-row">
-      <span id="date-str">2026.12.22</span>
-      <span class="meta-dot"></span>
-      <span>OLYMPUS · 21.9KM</span>
+    <div id="clock-block">
+      <div class="time-row">
+        <span id="hh">00</span><span class="time-colon">:</span><span id="mm">00</span><span class="time-sec" id="ss">00</span>
+      </div>
+      <div class="date-row" id="date-str">2026.12.22 TUE</div>
     </div>
   </div>
 </div>
@@ -126,75 +173,393 @@
 <script>
 (() => {
   const video = document.getElementById('bg-video');
+  const videoWrap = document.getElementById('video-wrap');
+  const canvas = document.getElementById('gl-overlay');
   const audio = document.getElementById('bgm-audio');
-  const hud = document.getElementById('clock-hud');
+  const hud = document.getElementById('hud');
+  const titleBlock = document.getElementById('title-block');
+  const clockBlock = document.getElementById('clock-block');
   const elH = document.getElementById('hh');
   const elM = document.getElementById('mm');
   const elS = document.getElementById('ss');
   const elD = document.getElementById('date-str');
 
   const cfg = {
-    bgmEnabled: true,
-    bgmVolume: 0.60,
-    showClock: false,
-    clockPos: 'top-left',
-    clockOpacity: 0.85,
-    playbackSpeed: 1.0,
+    showTitle: true,
+    titlePos: 'tl',
+    showClock: true,
+    clock24h: true,
+    mouseParallax: true,
+    parallaxStrength: 1.0,
+    showWebglOptics: true,
+    showCursorEmbers: true,
+    audioReactive: true,
+    videoSpeed: 1.0,
+    enableBgm: true,
+    bgmVolume: 0.45,
     isPaused: false,
   };
 
-  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  // --- Clock ---
   const WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
+  const pad2 = (n) => (n < 10 ? '0' + n : String(n));
   function updateClock() {
     const now = new Date();
-    elH.textContent = pad2(now.getHours());
+    let h = now.getHours();
+    let suf = '';
+    if (!cfg.clock24h) {
+      suf = h >= 12 ? ' PM' : ' AM';
+      h = h % 12 || 12;
+    }
+    elH.textContent = pad2(h);
     elM.textContent = pad2(now.getMinutes());
-    elS.textContent = pad2(now.getSeconds());
+    elS.textContent = pad2(now.getSeconds()) + suf;
     elD.textContent = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())} ${WEEK[now.getDay()]}`;
   }
   updateClock();
   setInterval(updateClock, 500);
 
-  function syncAudio() {
-    audio.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
-    if (cfg.bgmEnabled && !cfg.isPaused && cfg.bgmVolume > 0.001) {
-      if (audio.paused) {
-        audio.play().catch(() => {});
-      }
-    } else {
-      if (!audio.paused) audio.pause();
-    }
+  function syncHud() {
+    hud.className = `pos-${cfg.titlePos}`;
+    titleBlock.style.display = cfg.showTitle ? 'flex' : 'none';
+    clockBlock.style.display = cfg.showClock ? 'flex' : 'none';
+    clockBlock.classList.toggle('no-border', !cfg.showTitle);
+    hud.style.opacity = (cfg.showTitle || cfg.showClock) ? '1' : '0';
   }
 
-  function syncHud() {
-    hud.className = `pos-${cfg.clockPos}`;
-    hud.style.opacity = cfg.showClock ? String(cfg.clockOpacity) : '0';
+  function syncAudio() {
+    audio.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+    if (cfg.enableBgm && !cfg.isPaused && cfg.bgmVolume > 0.001) {
+      if (audio.paused) audio.play().catch(() => {});
+    } else if (!audio.paused) {
+      audio.pause();
+    }
   }
 
   function syncVideo() {
-    video.playbackRate = cfg.playbackSpeed;
-    if (cfg.isPaused) {
-      video.pause();
-    } else if (video.paused) {
-      video.play().catch(() => {});
-    }
+    video.playbackRate = cfg.videoSpeed;
+    if (cfg.isPaused) video.pause();
+    else if (video.paused) video.play().catch(() => {});
   }
+
+  // --- Mouse Parallax & Interactive Ember Spawner ---
+  let targetMx = 0, targetMy = 0;
+  let curMx = 0, curMy = 0;
+  let lastSpawnTime = 0;
+
+  const MAX_EMBERS = 64;
+  const embers = [];
+
+  function spawnEmber(nx, ny, vxHint, vyHint) {
+    if (!cfg.showCursorEmbers || embers.length >= MAX_EMBERS) return;
+    const life = 1.6 + Math.random() * 1.4;
+    embers.push({
+      x: nx + (Math.random() - 0.5) * 0.012,
+      y: ny + (Math.random() - 0.5) * 0.012,
+      vx: 0.035 + Math.random() * 0.045 + vxHint * 0.15,
+      vy: -(0.020 + Math.random() * 0.035) + vyHint * 0.10,
+      age: 0,
+      life,
+      size: 2.2 + Math.random() * 3.8,
+      heat: Math.random(),
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  let prevPtrX = 0.5, prevPtrY = 0.5;
+  window.addEventListener('pointermove', (e) => {
+    const nx = e.clientX / Math.max(1, window.innerWidth);
+    const ny = e.clientY / Math.max(1, window.innerHeight);
+    targetMx = (nx - 0.5) * 2.0;
+    targetMy = (ny - 0.5) * 2.0;
+    const now = performance.now();
+    const dx = nx - prevPtrX;
+    const dy = ny - prevPtrY;
+    const speed = Math.hypot(dx, dy);
+    if (speed > 0.004 && now - lastSpawnTime > 45) {
+      lastSpawnTime = now;
+      spawnEmber(nx, ny, dx * 2.0, dy * 2.0);
+    }
+    prevPtrX = nx;
+    prevPtrY = ny;
+  }, { passive: true });
 
   window.addEventListener('pointerdown', () => syncAudio(), { passive: true });
   video.addEventListener('canplay', () => syncVideo(), { once: true });
 
+  // --- Audio Reactivity (Wallpaper Engine 128-bin stereo FFT) ---
+  let bassTarget = 0, midHighTarget = 0;
+  let bassSmooth = 0, midHighSmooth = 0;
+  if (typeof window.wallpaperRegisterAudioListener === 'function') {
+    window.wallpaperRegisterAudioListener((arr) => {
+      if (!arr || arr.length < 64) return;
+      let b = 0, mh = 0;
+      for (let i = 0; i < 8; i++) b += (arr[i] || 0) + (arr[i + 64] || 0);
+      for (let i = 10; i < 36; i++) mh += (arr[i] || 0) + (arr[i + 64] || 0);
+      bassTarget = Math.min(1.0, Math.sqrt(b / 16.0) * 1.35);
+      midHighTarget = Math.min(1.0, Math.sqrt(mh / 52.0) * 1.45);
+    });
+  }
+
+  // --- WebGL2 Optical Overlay (Furnace Core + Mars Rayleigh Blue Limb + Cursor Embers) ---
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  let optProg = null, emberProg = null;
+  let quadVao = null, emberVao = null, emberBuf = null;
+  let uTime, uRes, uParallax, uBass, uMidHigh, uOpticsOn;
+  let uEmberRes, uEmberParallax;
+  const emberData = new Float32Array(MAX_EMBERS * 6); // x, y, size, alpha, heat, phase
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  }
+  function link(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
+  }
+
+  if (gl) {
+    optProg = link(
+      `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() {
+        vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }`,
+      `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform float uTime;
+      uniform vec2 uRes;
+      uniform vec2 uParallax;
+      uniform float uBass;
+      uniform float uMidHigh;
+      uniform float uOpticsOn;
+      out vec4 outColor;
+
+      void main() {
+        if (uOpticsOn < 0.5) { outColor = vec4(0.0); return; }
+        vec2 uv = vUv - uParallax * 0.0055;
+        float aspect = uRes.x / max(1.0, uRes.y);
+        vec3 col = vec3(0.0);
+
+        // 1. Spire-base furnace thermal core & caldera bounce (exact 4K calibrated anchor 0.3948, 0.6106)
+        vec2 dF = uv - vec2(0.3948, 0.6106);
+        dF.x *= aspect;
+        float rF = length(dF);
+        float thermalWave = 0.55 + 0.45 * pow(0.5 + 0.5 * sin(uTime * 0.6283 - 0.4), 2.2);
+        float bassKick = uBass * 0.55;
+        float coreGlow = exp(-rF * rF / (2.0 * 0.018 * 0.018)) * 0.14 * (thermalWave + bassKick);
+        float wideGlow = exp(-rF * rF / (2.0 * 0.095 * 0.095)) * 0.038 * (thermalWave + bassKick * 0.8);
+        col += vec3(1.0, 0.58, 0.18) * coreGlow + vec3(0.95, 0.34, 0.06) * wideGlow;
+
+        // 2. Mars curved Rayleigh ice-blue atmospheric limb (zero star twinkle!)
+        float yArc = 0.3775 * uv.x * uv.x - 0.8159 * uv.x + 0.5236;
+        float dy = uv.y - yArc;
+        float band = dy < 0.0 ? exp(-dy * dy / (2.0 * 0.015 * 0.015)) : exp(-dy * dy / (2.0 * 0.009 * 0.009));
+        // Soft keep-out over spire & Grok head silhouette
+        float spireMask = 1.0 - 0.72 * exp(-pow((uv.x - 0.295) / 0.055, 2.0));
+        float grokMask = 1.0 - 0.88 * smoothstep(0.54, 0.60, uv.x) * (1.0 - smoothstep(0.82, 0.88, uv.x));
+        float limbBreath = 0.50 + 0.50 * pow(0.5 + 0.5 * sin(uTime * 0.6283 - 1.57), 1.8) + uMidHigh * 0.48;
+        col += vec3(0.28, 0.66, 1.0) * band * spireMask * grokMask * 0.042 * limbBreath;
+
+        outColor = vec4(col, 1.0);
+      }`
+    );
+
+    emberProg = link(
+      `#version 300 es
+      layout(location = 0) in vec2 aPos;
+      layout(location = 1) in float aSize;
+      layout(location = 2) in float aAlpha;
+      layout(location = 3) in float aHeat;
+      layout(location = 4) in float aPhase;
+      uniform vec2 uRes;
+      uniform vec2 uParallax;
+      out float vAlpha;
+      out float vHeat;
+      void main() {
+        vec2 p = aPos + uParallax * 0.012;
+        vec2 ndc = vec2(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0);
+        gl_Position = vec4(ndc, 0.0, 1.0);
+        gl_PointSize = aSize * (uRes.y / 1080.0);
+        vAlpha = aAlpha;
+        vHeat = aHeat;
+      }`,
+      `#version 300 es
+      precision highp float;
+      in float vAlpha;
+      in float vHeat;
+      out vec4 outColor;
+      void main() {
+        vec2 q = gl_PointCoord - 0.5;
+        // Slight Martian wind tilt streak
+        vec2 rot = vec2(q.x * 0.92 - q.y * 0.38, q.x * 0.38 + q.y * 0.92);
+        rot.x *= 0.68;
+        float r2 = dot(rot, rot);
+        if (r2 > 0.25) discard;
+        float core = exp(-r2 * 28.0);
+        float halo = exp(-r2 * 8.0) * 0.45;
+        vec3 cCore = mix(vec3(1.0, 0.62, 0.16), vec3(1.0, 0.88, 0.56), vHeat);
+        vec3 cHalo = vec3(0.95, 0.28, 0.04);
+        vec3 col = (cCore * core + cHalo * halo) * vAlpha;
+        outColor = vec4(col, vAlpha * (core + halo));
+      }`
+    );
+
+    quadVao = gl.createVertexArray();
+    gl.bindVertexArray(quadVao);
+    const qb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    emberVao = gl.createVertexArray();
+    gl.bindVertexArray(emberVao);
+    emberBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, emberBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, emberData.byteLength, gl.DYNAMIC_DRAW);
+    const stride = 6 * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, stride, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 16);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, 20);
+    gl.bindVertexArray(null);
+
+    if (optProg) {
+      uTime = gl.getUniformLocation(optProg, 'uTime');
+      uRes = gl.getUniformLocation(optProg, 'uRes');
+      uParallax = gl.getUniformLocation(optProg, 'uParallax');
+      uBass = gl.getUniformLocation(optProg, 'uBass');
+      uMidHigh = gl.getUniformLocation(optProg, 'uMidHigh');
+      uOpticsOn = gl.getUniformLocation(optProg, 'uOpticsOn');
+    }
+    if (emberProg) {
+      uEmberRes = gl.getUniformLocation(emberProg, 'uRes');
+      uEmberParallax = gl.getUniformLocation(emberProg, 'uParallax');
+    }
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.min(3840, Math.round(window.innerWidth * dpr));
+    const h = Math.min(2160, Math.round(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      if (gl) gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (cfg.isPaused) { lastTs = ts; return; }
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000.0));
+    lastTs = ts;
+
+    // Frame-rate-independent exponential smoothing (zero stutter!)
+    const kPar = 1.0 - Math.exp(-dt * 6.5);
+    const pm = cfg.mouseParallax ? cfg.parallaxStrength : 0.0;
+    curMx += (targetMx * pm - curMx) * kPar;
+    curMy += (targetMy * pm - curMy) * kPar;
+
+    videoWrap.style.transform = `translate3d(${(-curMx * 0.55).toFixed(3)}%, ${(-curMy * 0.55).toFixed(3)}%, 0)`;
+    hud.style.transform = `translate3d(${(curMx * 4.5).toFixed(2)}px, ${(curMy * 3.5).toFixed(2)}px, 0)`;
+
+    const kAud = 1.0 - Math.exp(-dt * 10.0);
+    const bT = cfg.audioReactive ? bassTarget : 0.0;
+    const mT = cfg.audioReactive ? midHighTarget : 0.0;
+    bassSmooth += (bT - bassSmooth) * kAud;
+    midHighSmooth += (mT - midHighSmooth) * kAud;
+
+    // Update interactive cursor embers
+    let count = 0;
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.age += dt;
+      if (e.age >= e.life) { embers.splice(i, 1); continue; }
+      const p = e.age / e.life;
+      const gust = 1.0 + 0.35 * Math.sin(ts * 0.002 + e.phase);
+      e.x += e.vx * dt * gust;
+      e.y += (e.vy + 0.012 * Math.sin(ts * 0.004 + e.phase)) * dt;
+      const env = Math.sin(Math.PI * p) * (0.65 + 0.35 * Math.sin(ts * 0.012 + e.phase));
+      const base = count * 6;
+      emberData[base] = e.x;
+      emberData[base + 1] = e.y;
+      emberData[base + 2] = e.size * (1.0 - 0.35 * p);
+      emberData[base + 3] = env * 0.85;
+      emberData[base + 4] = e.heat;
+      emberData[base + 5] = e.phase;
+      count++;
+    }
+
+    if (gl) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+
+      if (optProg && cfg.showWebglOptics) {
+        gl.useProgram(optProg);
+        gl.bindVertexArray(quadVao);
+        gl.uniform1f(uTime, ts * 0.001);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform2f(uParallax, curMx, curMy);
+        gl.uniform1f(uBass, bassSmooth);
+        gl.uniform1f(uMidHigh, midHighSmooth);
+        gl.uniform1f(uOpticsOn, 1.0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      if (emberProg && count > 0) {
+        gl.useProgram(emberProg);
+        gl.bindVertexArray(emberVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, emberBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, emberData.subarray(0, count * 6));
+        gl.uniform2f(uEmberRes, canvas.width, canvas.height);
+        gl.uniform2f(uEmberParallax, curMx, curMy);
+        gl.drawArrays(gl.POINTS, 0, count);
+      }
+      gl.bindVertexArray(null);
+    }
+  }
+
   window.wallpaperPropertyListener = {
     applyUserProperties(props) {
-      if (props.bgm_enabled) cfg.bgmEnabled = !!props.bgm_enabled.value;
-      if (props.bgm_volume) cfg.bgmVolume = props.bgm_volume.value / 100.0;
+      if (props.show_title_block) cfg.showTitle = !!props.show_title_block.value;
+      if (props.title_position && props.title_position.value) cfg.titlePos = props.title_position.value;
       if (props.show_clock) cfg.showClock = !!props.show_clock.value;
-      if (props.clock_position && props.clock_position.value) cfg.clockPos = props.clock_position.value;
-      if (props.clock_opacity) cfg.clockOpacity = props.clock_opacity.value / 100.0;
-      if (props.playback_speed) cfg.playbackSpeed = Math.max(0.5, Math.min(1.5, props.playback_speed.value / 100.0));
-      syncAudio();
+      if (props.clock_24h) cfg.clock24h = !!props.clock_24h.value;
+      if (props.mouse_parallax) cfg.mouseParallax = !!props.mouse_parallax.value;
+      if (props.parallax_strength) cfg.parallaxStrength = props.parallax_strength.value / 100.0;
+      if (props.show_webgl_optics) cfg.showWebglOptics = !!props.show_webgl_optics.value;
+      if (props.show_cursor_embers) cfg.showCursorEmbers = !!props.show_cursor_embers.value;
+      if (props.audio_reactive) cfg.audioReactive = !!props.audio_reactive.value;
+      if (props.video_speed) cfg.videoSpeed = Math.max(0.5, Math.min(1.5, props.video_speed.value / 100.0));
+      if (props.enable_bgm) cfg.enableBgm = !!props.enable_bgm.value;
+      if (props.bgm_volume) cfg.bgmVolume = props.bgm_volume.value / 100.0;
       syncHud();
+      syncAudio();
       syncVideo();
+      updateClock();
     },
     setPaused(isPaused) {
       cfg.isPaused = !!isPaused;
@@ -206,6 +571,7 @@
   syncHud();
   syncVideo();
   syncAudio();
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>
