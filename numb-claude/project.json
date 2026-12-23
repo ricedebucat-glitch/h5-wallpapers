@@ -1,0 +1,96 @@
+{
+  "contentrating": "Everyone",
+  "description": "NUMB · 麻木 (Emotion Series // 01) — Claude 4K 60fps 动态壁纸。\n原生 4K 60fps 10.67 秒无缝大循环：Kling 4.5 极克制穿堂微风与缓慢疲惫眨眼 + 纯浮点 t=0.5 4K 二分 8 倍插帧 + Blender 4.5.9 Cycles OptiX 天窗阴云流光呼吸（零多余粒子，极致建筑寂静感），叠加 WebGL2 实时音频律动天窗微光与阻尼微视差，内置 Linkin Park — Numb BGM 及左上角极简标题与时钟开关。",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title_block": {
+        "order": 90,
+        "text": "显示《NUMB · 麻木》标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "title_position": {
+        "options": [
+          { "label": "左上角（推荐·混凝土暗区）/ Top-Left", "value": "tl" },
+          { "label": "右上角 / Top-Right", "value": "tr" }
+        ],
+        "order": 91,
+        "text": "标题与时钟位置 / HUD Position",
+        "type": "combo",
+        "value": "tl"
+      },
+      "show_clock": {
+        "order": 92,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "clock_24h": {
+        "order": 93,
+        "text": "24 小时制 / 24-Hour Format",
+        "type": "bool",
+        "value": true
+      },
+      "mouse_parallax": {
+        "order": 100,
+        "text": "鼠标微视差 / Micro Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "parallax_strength": {
+        "max": 150,
+        "min": 20,
+        "order": 101,
+        "text": "视差强度 (%) / Parallax Strength",
+        "type": "slider",
+        "value": 100
+      },
+      "show_webgl_optics": {
+        "order": 102,
+        "text": "WebGL2 天窗冷光音频呼吸 / WebGL2 Skylight Breath",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 104,
+        "text": "系统音频律动联动 / Audio Reactive",
+        "type": "bool",
+        "value": true
+      },
+      "video_speed": {
+        "max": 130,
+        "min": 60,
+        "order": 105,
+        "text": "循环速度 (%) / Loop Speed",
+        "type": "slider",
+        "value": 100
+      },
+      "enable_bgm": {
+        "order": 106,
+        "text": "背景音乐 (Linkin Park - Numb) / Enable BGM",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%) / BGM Volume",
+        "type": "slider",
+        "value": 45
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Architecture",
+    "Melancholic",
+    "Claude"
+  ],
+  "title": "NUMB · 麻木 (Emotion Series // 01) — Claude [4K 60FPS · WebGL2]",
+  "type": "web",
+  "version": 1
+}
