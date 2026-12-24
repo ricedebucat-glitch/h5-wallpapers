@@ -1,0 +1,82 @@
+{
+  "contentrating": "Everyone",
+  "description": "《午夜波段 // MIDNIGHT FM · 640.2nm》 — Gemini Neon 2.0 (Ne-10) 4K 60fps 午夜胆机与黑胶电台动态壁纸。\n\n· 原生 4K 60fps 10秒无缝大循环（Blender 4.5.9 Cycles OptiX 16-bit 线性 640.2nm 胆机/辉光管光学层 + 零粒子克制美学）\n· WebGL2 实时音频响应 640.2nm 真空管呼吸灯丝 + 阻尼微视差\n· 复古苏联 ИН-14 玻璃辉光管数字时钟（带六角阳极丝网、阴极叠影、氖气冒号呼吸，可自由开关）\n· BGM：Перемотка (倒带乐队) — 《Первый снег (初雪)》",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_nixie_clock": {
+        "order": 100,
+        "text": "显示辉光管时钟 (Nixie Clock)",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 101,
+        "text": "辉光管显示秒数 (HH:MM:SS)",
+        "type": "bool",
+        "value": true
+      },
+      "use_12h": {
+        "order": 102,
+        "text": "12小时制 (12-Hour Format)",
+        "type": "bool",
+        "value": false
+      },
+      "show_title": {
+        "order": 103,
+        "text": "显示标题 (午夜波段 // MIDNIGHT FM)",
+        "type": "bool",
+        "value": true
+      },
+      "audio_glow": {
+        "order": 104,
+        "text": "胆机与辉光管音频响应 (Audio Glow)",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "max": 200,
+        "min": 0,
+        "order": 105,
+        "text": "音频响应强度 (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "parallax_strength": {
+        "max": 100,
+        "min": 0,
+        "order": 106,
+        "text": "鼠标微视差强度 (%)",
+        "type": "slider",
+        "value": 35
+      },
+      "bgm_enabled": {
+        "order": 107,
+        "text": "内置背景音乐 (Перемотка - Первый снег)",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 108,
+        "text": "背景音乐音量 (%)",
+        "type": "slider",
+        "value": 45
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Music",
+    "Sci-Fi",
+    "Retro",
+    "Relaxing"
+  ],
+  "title": "午夜波段 | Gemini Neon 2.0 (4K60 辉光管时钟)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}

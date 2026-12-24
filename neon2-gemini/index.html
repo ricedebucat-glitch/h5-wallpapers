@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>午夜波段 // MIDNIGHT FM · 640.2nm — Gemini Neon 2.0</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #080b10;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #stage {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: #080b10;
+  }
+  #glCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  #bgVideo { display: none; }
+
+  /* ── Top-Left Midnight Radio Safe-Zone HUD ── */
+  #hud {
+    position: fixed;
+    top: clamp(24px, 3.6vh, 52px);
+    left: clamp(28px, 3.0vw, 58px);
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    will-change: transform;
+  }
+
+  /* Title Block */
+  #titleBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 2px;
+    transition: opacity 0.35s ease;
+  }
+  .title-main {
+    font-size: clamp(22px, 2.05vw, 38px);
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    color: rgba(246, 236, 224, 0.92);
+    text-shadow:
+      0 2px 14px rgba(0, 0, 0, 0.78),
+      0 0 18px rgba(255, 108, 36, 0.16);
+    line-height: 1.15;
+  }
+  .title-sub {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: "Consolas", "JetBrains Mono", "Courier New", monospace;
+    font-size: clamp(10px, 0.78vw, 14px);
+    letter-spacing: 0.24em;
+    color: rgba(255, 148, 86, 0.76);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+  }
+  .title-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #ff6a1a;
+    box-shadow: 0 0 8px #ff5a14, 0 0 16px rgba(255, 90, 20, 0.65);
+    animation: dotPulse 3.6s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { opacity: 0.55; transform: scale(0.92); }
+    50%      { opacity: 1.0;  transform: scale(1.12); }
+  }
+
+  /* ── Authentic Soviet IN-14 Nixie Tube Clock ── */
+  #nixieClockWrap {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: opacity 0.35s ease;
+  }
+  #nixieChassis {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: clamp(5px, 0.45vw, 9px);
+    padding: clamp(10px, 0.9vw, 15px) clamp(14px, 1.15vw, 20px) clamp(11px, 0.95vw, 16px);
+    border-radius: 10px;
+    background:
+      linear-gradient(180deg, rgba(16, 20, 28, 0.52) 0%, rgba(11, 13, 18, 0.74) 68%, rgba(20, 14, 12, 0.84) 100%);
+    border: 1px solid rgba(255, 142, 74, 0.16);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 220, 195, 0.08),
+      inset 0 -8px 22px rgba(255, 86, 20, 0.07);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    position: relative;
+  }
+  /* Subtle warm wooden/brass chassis trim line at bottom */
+  #nixieChassis::after {
+    content: "";
+    position: absolute;
+    left: 12px; right: 12px; bottom: 4px; height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(160, 88, 44, 0.12), rgba(255, 122, 48, 0.38), rgba(160, 88, 44, 0.12));
+  }
+
+  .nixie-tube {
+    position: relative;
+    width: clamp(32px, 2.55vw, 48px);
+    height: clamp(58px, 4.7vw, 86px);
+    border-radius: 46% 46% 12% 12% / 26% 26% 8% 8%;
+    background:
+      radial-gradient(ellipse at 50% 56%, rgba(255, 92, 22, var(--tube-glow, 0.22)) 0%, rgba(18, 13, 12, 0.78) 66%, rgba(8, 10, 14, 0.92) 100%);
+    border: 1px solid rgba(255, 195, 155, 0.17);
+    box-shadow:
+      inset 0 0 12px rgba(0, 0, 0, 0.82),
+      inset 0 2px 5px rgba(255, 230, 210, 0.14),
+      0 0 16px rgba(255, 88, 20, var(--tube-halo, 0.16));
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Glass top evacuation tip reflection */
+  .nixie-tube::before {
+    content: "";
+    position: absolute;
+    top: 4px; left: 16%;
+    width: 18%; height: 68%;
+    border-radius: 100px;
+    background: linear-gradient(180deg, rgba(255, 245, 235, 0.24) 0%, rgba(210, 230, 255, 0.06) 55%, rgba(255, 255, 255, 0) 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+  /* Right edge rim catch-light */
+  .nixie-tube::after {
+    content: "";
+    position: absolute;
+    top: 10%; right: 7%;
+    width: 6%; height: 64%;
+    border-radius: 100px;
+    background: linear-gradient(180deg, rgba(255, 155, 90, 0.16) 0%, rgba(255, 120, 48, 0.04) 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Fine hexagonal anode mesh inside the glass envelope */
+  .nixie-mesh {
+    position: absolute;
+    inset: 5px 3px 10px 3px;
+    background-image:
+      repeating-linear-gradient(60deg, rgba(16, 12, 10, 0.34) 0px, rgba(16, 12, 10, 0.34) 1px, transparent 1px, transparent 4.5px),
+      repeating-linear-gradient(-60deg, rgba(16, 12, 10, 0.34) 0px, rgba(16, 12, 10, 0.34) 1px, transparent 1px, transparent 4.5px);
+    opacity: 0.72;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Ceramic socket base + pins at bottom of tube */
+  .nixie-socket {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 10px;
+    background: linear-gradient(180deg, #1b1716 0%, #0d0b0c 100%);
+    border-top: 1px solid rgba(255, 150, 80, 0.18);
+    z-index: 6;
+  }
+  .nixie-socket::before {
+    content: "";
+    position: absolute;
+    left: 18%; right: 18%; top: 3px; height: 3px;
+    background: repeating-linear-gradient(90deg, rgba(185, 130, 82, 0.42) 0px, rgba(185, 130, 82, 0.42) 2px, transparent 2px, transparent 5px);
+  }
+
+  /* Unlit stacked cathode digit ghosts */
+  .nixie-ghost {
+    position: absolute;
+    inset: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Consolas", "Bahnschrift", "DIN Condensed", "Courier New", monospace;
+    font-size: clamp(28px, 2.5vw, 46px);
+    font-weight: 300;
+    color: rgba(115, 92, 82, 0.13);
+    letter-spacing: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Active glowing 640.2nm neon cathode digit */
+  .nixie-digit {
+    position: relative;
+    top: -4px;
+    font-family: "Consolas", "Bahnschrift", "Courier New", monospace;
+    font-size: clamp(29px, 2.58vw, 47px);
+    font-weight: 300;
+    line-height: 1;
+    color: #ffd7a6;
+    text-shadow:
+      0 0 2px #fff2d6,
+      0 0 6px #ff9138,
+      0 0 13px #ff5412,
+      0 0 24px rgba(255, 68, 12, 0.85),
+      0 0 38px rgba(255, 52, 8, 0.42);
+    z-index: 3;
+    transition: opacity 0.08s ease;
+  }
+
+  /* Neon colon separator bulbs */
+  .nixie-colon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(9px, 0.85vw, 15px);
+    width: clamp(10px, 0.85vw, 15px);
+    height: clamp(52px, 4.2vw, 76px);
+    padding-bottom: 8px;
+  }
+  .colon-bulb {
+    width: clamp(5px, 0.42vw, 7px);
+    height: clamp(5px, 0.42vw, 7px);
+    border-radius: 50%;
+    background: #ffd39c;
+    box-shadow:
+      0 0 4px #ff9a3d,
+      0 0 10px #ff5412,
+      0 0 18px rgba(255, 64, 14, 0.72);
+    transition: opacity 0.28s ease;
+  }
+  .nixie-colon.dim .colon-bulb {
+    opacity: 0.24;
+  }
+
+  /* Subtle date / frequency readout under chassis */
+  #nixieMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: clamp(9px, 0.68vw, 12px);
+    letter-spacing: 0.18em;
+    color: rgba(214, 198, 184, 0.56);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+  #nixieAmPm {
+    color: rgba(255, 136, 68, 0.82);
+    font-weight: 600;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="bgVideo" src="bg_10s_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
+  <canvas id="glCanvas"></canvas>
+
+  <div id="hud">
+    <div id="titleBlock">
+      <div class="title-main">午夜波段</div>
+      <div class="title-sub">
+        <span class="title-dot"></span>
+        <span>MIDNIGHT FM · 640.2nm · Ne-10</span>
+      </div>
+    </div>
+
+    <div id="nixieClockWrap">
+      <div id="nixieChassis">
+        <div class="nixie-tube" id="tH1"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+        <div class="nixie-tube" id="tH2"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+        <div class="nixie-colon" id="col1"><div class="colon-bulb"></div><div class="colon-bulb"></div></div>
+        <div class="nixie-tube" id="tM1"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+        <div class="nixie-tube" id="tM2"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+        <div class="nixie-colon" id="col2"><div class="colon-bulb"></div><div class="colon-bulb"></div></div>
+        <div class="nixie-tube" id="tS1"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+        <div class="nixie-tube" id="tS2"><div class="nixie-ghost">8</div><div class="nixie-digit">0</div><div class="nixie-mesh"></div><div class="nixie-socket"></div></div>
+      </div>
+      <div id="nixieMeta">
+        <span id="nixieDate">ИН-14 // 2026.12.24</span>
+        <span id="nixieAmPm"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="bgmAudio" src="midnight_fm_bgm.ogg" loop preload="auto"></audio>
+
+<script>
+(() => {
+  // ── User Configurable State (Wallpaper Engine Properties) ──
+  const cfg = {
+    showNixieClock: true,
+    showSeconds: true,
+    use12h: false,
+    showTitle: true,
+    audioGlow: true,
+    audioSensitivity: 1.0,
+    parallaxStrength: 0.35,
+    bgmEnabled: true,
+    bgmVolume: 0.45,
+  };
+
+  const video = document.getElementById("bgVideo");
+  const canvas = document.getElementById("glCanvas");
+  const bgm = document.getElementById("bgmAudio");
+  const hud = document.getElementById("hud");
+  const titleBlock = document.getElementById("titleBlock");
+  const nixieClockWrap = document.getElementById("nixieClockWrap");
+  const col1 = document.getElementById("col1");
+  const col2 = document.getElementById("col2");
+  const nixieDate = document.getElementById("nixieDate");
+  const nixieAmPm = document.getElementById("nixieAmPm");
+
+  const tubes = {
+    h1: document.getElementById("tH1"),
+    h2: document.getElementById("tH2"),
+    m1: document.getElementById("tM1"),
+    m2: document.getElementById("tM2"),
+    s1: document.getElementById("tS1"),
+    s2: document.getElementById("tS2"),
+  };
+  const digitEls = {
+    h1: tubes.h1.querySelector(".nixie-digit"),
+    h2: tubes.h2.querySelector(".nixie-digit"),
+    m1: tubes.m1.querySelector(".nixie-digit"),
+    m2: tubes.m2.querySelector(".nixie-digit"),
+    s1: tubes.s1.querySelector(".nixie-digit"),
+    s2: tubes.s2.querySelector(".nixie-digit"),
+  };
+
+  function applyVisibility() {
+    titleBlock.classList.toggle("hidden", !cfg.showTitle);
+    nixieClockWrap.classList.toggle("hidden", !cfg.showNixieClock);
+    col2.classList.toggle("hidden", !cfg.showSeconds);
+    tubes.s1.classList.toggle("hidden", !cfg.showSeconds);
+    tubes.s2.classList.toggle("hidden", !cfg.showSeconds);
+  }
+
+  function applyAudio() {
+    bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+    if (cfg.bgmEnabled) {
+      bgm.play().catch(() => {});
+    } else {
+      bgm.pause();
+    }
+  }
+
+  // Wallpaper Engine property listener
+  window.wallpaperPropertyListener = {
+    applyUserProperties(props) {
+      if (props.show_nixie_clock) cfg.showNixieClock = !!props.show_nixie_clock.value;
+      if (props.show_seconds) cfg.showSeconds = !!props.show_seconds.value;
+      if (props.use_12h) cfg.use12h = !!props.use_12h.value;
+      if (props.show_title) cfg.showTitle = !!props.show_title.value;
+      if (props.audio_glow) cfg.audioGlow = !!props.audio_glow.value;
+      if (props.audio_sensitivity) cfg.audioSensitivity = Number(props.audio_sensitivity.value) / 100.0;
+      if (props.parallax_strength) cfg.parallaxStrength = Number(props.parallax_strength.value) / 100.0;
+      if (props.bgm_enabled) cfg.bgmEnabled = !!props.bgm_enabled.value;
+      if (props.bgm_volume) cfg.bgmVolume = Number(props.bgm_volume.value) / 100.0;
+      applyVisibility();
+      applyAudio();
+    },
+  };
+
+  // Wallpaper Engine audio listener (drives restrained 640.2nm tube filament & Nixie glow)
+  let rawAudioBass = 0.0;
+  let smoothBass = 0.0;
+  if (window.wallpaperRegisterAudioListener) {
+    window.wallpaperRegisterAudioListener((arr) => {
+      if (!arr || arr.length < 16) return;
+      let sum = 0.0;
+      // Low-mid bins (left 0..9 + right 64..73)
+      for (let i = 0; i < 10; i++) {
+        sum += (arr[i] || 0) + (arr[64 + i] || 0);
+      }
+      rawAudioBass = Math.min(1.5, sum / 14.0);
+    });
+  }
+
+  // Mouse damped micro-parallax
+  let targetMx = 0.0, targetMy = 0.0;
+  let curMx = 0.0, curMy = 0.0;
+  window.addEventListener("mousemove", (e) => {
+    targetMx = (e.clientX / window.innerWidth - 0.5) * 2.0;
+    targetMy = (e.clientY / window.innerHeight - 0.5) * 2.0;
+  }, { passive: true });
+  window.addEventListener("mouseleave", () => { targetMx = 0; targetMy = 0; }, { passive: true });
+  window.addEventListener("click", () => { applyAudio(); }, { passive: true });
+
+  // ── Nixie Clock Update ──
+  const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  let lastSec = -1;
+  function updateNixieClock(audioPulse) {
+    if (!cfg.showNixieClock) return;
+    const now = new Date();
+    const sec = now.getSeconds();
+    if (sec !== lastSec) {
+      lastSec = sec;
+      let hr = now.getHours();
+      let ampm = "";
+      if (cfg.use12h) {
+        ampm = hr >= 12 ? "PM" : "AM";
+        hr = hr % 12 || 12;
+      }
+      const mn = now.getMinutes();
+      const hs = String(hr).padStart(2, "0");
+      const ms = String(mn).padStart(2, "0");
+      const ss = String(sec).padStart(2, "0");
+      digitEls.h1.textContent = hs[0];
+      digitEls.h2.textContent = hs[1];
+      digitEls.m1.textContent = ms[0];
+      digitEls.m2.textContent = ms[1];
+      digitEls.s1.textContent = ss[0];
+      digitEls.s2.textContent = ss[1];
+
+      const y = now.getFullYear();
+      const mo = String(now.getMonth() + 1).padStart(2, "0");
+      const da = String(now.getDate()).padStart(2, "0");
+      nixieDate.textContent = `ИН-14 // ${y}.${mo}.${da} · ${WEEKDAYS[now.getDay()]}`;
+      nixieAmPm.textContent = ampm;
+
+      const dim = (sec % 2 === 1);
+      col1.classList.toggle("dim", dim);
+      col2.classList.toggle("dim", dim);
+    }
+
+    // Subtle tube glass warmth modulation synced to audio bass
+    const glowVal = (0.20 + audioPulse * 0.16).toFixed(3);
+    const haloVal = (0.14 + audioPulse * 0.18).toFixed(3);
+    nixieClockWrap.style.setProperty("--tube-glow", glowVal);
+    nixieClockWrap.style.setProperty("--tube-halo", haloVal);
+  }
+
+  // ── WebGL2 Renderer: Crisp 4K60 Cover-Fit + Restrained 640.2nm Audio-Reactive Tube/Nixie Glow ──
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+  if (!gl) {
+    // Graceful HTML5 video fallback
+    video.style.display = "block";
+    video.style.width = "100%";
+    video.style.height = "100%";
+    video.style.objectFit = "cover";
+  }
+
+  const VS = `#version 300 es
+  in vec2 aPos;
+  out vec2 vUv;
+  void main() {
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+  }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  uniform sampler2D uTex;
+  uniform vec2 uCanvasSize;
+  uniform vec2 uVideoSize;
+  uniform vec2 uParallax;
+  uniform float uAudio;
+  uniform float uTime;
+
+  float ellipseGlow(vec2 uv, vec2 center, vec2 radii, float angleRad) {
+    vec2 d = uv - center;
+    float c = cos(angleRad), s = sin(angleRad);
+    vec2 r = vec2(d.x * c - d.y * s, d.x * s + d.y * c) / radii;
+    float dist2 = dot(r, r);
+    return exp(-dist2 * 2.6);
+  }
+
+  void main() {
+    // Cover-fit UV with slight overscan for damped micro-parallax
+    float ca = uCanvasSize.x / max(1.0, uCanvasSize.y);
+    float va = uVideoSize.x / max(1.0, uVideoSize.y);
+    vec2 scale = (ca > va) ? vec2(1.0, va / ca) : vec2(ca / va, 1.0);
+    float overscan = 1.0 - 0.016;
+    vec2 uv = (vUv - 0.5) * scale * overscan + 0.5;
+    uv += uParallax * 0.008;
+    // Flip Y for HTMLVideoElement texture
+    vec2 texUv = vec2(uv.x, 1.0 - uv.y);
+
+    vec3 col = texture(uTex, clamp(texUv, 0.0005, 0.9995)).rgb;
+
+    // Audio-reactive restrained 640.2nm vacuum-tube & Nixie glow (strictly localized to emitters)
+    if (uAudio > 0.001) {
+      // Video UV space (y=0 top, y=1 bottom)
+      vec2 p = vec2(uv.x, 1.0 - uv.y);
+      float gTube1 = ellipseGlow(p, vec2(0.859, 0.100), vec2(0.055, 0.105), 0.31);
+      float gTube2 = ellipseGlow(p, vec2(0.904, 0.134), vec2(0.060, 0.115), 0.38);
+      float gTube3 = ellipseGlow(p, vec2(0.936, 0.174), vec2(0.065, 0.125), 0.38);
+      float gAmp   = ellipseGlow(p, vec2(0.684, 0.076), vec2(0.085, 0.065), 0.30);
+      float gNixie = ellipseGlow(p, vec2(0.833, 0.808), vec2(0.085, 0.110), -0.90);
+
+      float mask = (gTube1 + gTube2 + gTube3) * 0.85 + gAmp * 0.55 + gNixie * 0.72;
+      vec3 neon640 = vec3(1.00, 0.36, 0.08);
+      // Soft shoulder additive in linear-like response (never blows out highlights)
+      col += neon640 * (mask * uAudio * 0.24) * (1.0 - 0.55 * col);
+    }
+
+    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }`;
+
+  let prog = null, tex = null, loc = {};
+  if (gl) {
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    };
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    loc = {
+      uTex: gl.getUniformLocation(prog, "uTex"),
+      uCanvasSize: gl.getUniformLocation(prog, "uCanvasSize"),
+      uVideoSize: gl.getUniformLocation(prog, "uVideoSize"),
+      uParallax: gl.getUniformLocation(prog, "uParallax"),
+      uAudio: gl.getUniformLocation(prog, "uAudio"),
+      uTime: gl.getUniformLocation(prog, "uTime"),
+    };
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  applyVisibility();
+  applyAudio();
+  video.play().catch(() => {});
+
+  function render(nowMs) {
+    requestAnimationFrame(render);
+    const t = nowMs * 0.001;
+
+    // Smooth damped parallax
+    curMx += (targetMx - curMx) * 0.06;
+    curMy += (targetMy - curMy) * 0.06;
+    const px = curMx * cfg.parallaxStrength;
+    const py = curMy * cfg.parallaxStrength;
+    hud.style.transform = `translate3d(${(-px * 6).toFixed(2)}px, ${(-py * 4).toFixed(2)}px, 0)`;
+
+    // Smooth audio envelope (with ultra-subtle idle tube warmth when no external audio is playing)
+    const targetAudio = cfg.audioGlow ? (rawAudioBass * cfg.audioSensitivity) : 0.0;
+    smoothBass += (targetAudio - smoothBass) * (targetAudio > smoothBass ? 0.22 : 0.08);
+    updateNixieClock(smoothBass);
+
+    if (gl && video.readyState >= 2) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.uniform1i(loc.uTex, 0);
+      gl.uniform2f(loc.uCanvasSize, canvas.width, canvas.height);
+      gl.uniform2f(loc.uVideoSize, video.videoWidth || 3840, video.videoHeight || 2160);
+      gl.uniform2f(loc.uParallax, px, py);
+      gl.uniform1f(loc.uAudio, smoothBass);
+      gl.uniform1f(loc.uTime, t);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
