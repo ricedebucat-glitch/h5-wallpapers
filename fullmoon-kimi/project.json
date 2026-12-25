@@ -1,0 +1,24 @@
+{
+  "contentrating": "Everyone",
+  "description": "《满月 // FULL MOON》× Kimi — 4K 60fps 模拟录音棚摇滚动态壁纸。\n\n· 原生 4K 60fps 10秒无缝大循环（Blender 4.5.9 Cycles OptiX 64spp 线性录音棚射灯与银白吉他棱镜光学层，零粒子克制美学）\n· WebGL2 实时音频律动顶灯与镜面电吉他冷银微芒 + 阻尼微视差\n· 左侧暗部安全区极简标题与时钟（全部可独立开关）\n· BGM：Green Day — 《Holiday / Boulevard of Broken Dreams》",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": { "order": 100, "text": "显示标题 (满月 // FULL MOON)", "type": "bool", "value": true },
+      "show_clock": { "order": 101, "text": "显示时钟 (Minimal Clock)", "type": "bool", "value": true },
+      "show_seconds": { "order": 102, "text": "时钟显示秒数", "type": "bool", "value": false },
+      "audio_glow": { "order": 103, "text": "录音棚射灯与吉他音频响应", "type": "bool", "value": true },
+      "audio_sensitivity": { "max": 200, "min": 0, "order": 104, "text": "音频响应强度 (%)", "type": "slider", "value": 100 },
+      "parallax_strength": { "max": 100, "min": 0, "order": 105, "text": "鼠标微视差强度 (%)", "type": "slider", "value": 35 },
+      "bgm_enabled": { "order": 106, "text": "内置背景音乐 (Green Day)", "type": "bool", "value": true },
+      "bgm_volume": { "max": 100, "min": 0, "order": 107, "text": "背景音乐音量 (%)", "type": "slider", "value": 45 }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": ["Anime", "Music", "Rock", "Relaxing"],
+  "title": "满月 | Kimi · Holiday / Boulevard of Broken Dreams (4K60)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}

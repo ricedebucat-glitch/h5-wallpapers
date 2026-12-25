@@ -1,0 +1,24 @@
+{
+  "contentrating": "Everyone",
+  "description": "《月食 // LUNAR ECLIPSE》× Kimi — 4K 60fps 地下乐团裂纹镜摇滚动态壁纸。\n\n· 原生 4K 60fps 10秒无缝大循环（镜里镜外同步眨眼与长发轻拂 + Blender 4.5.9 Cycles OptiX 64spp 线性冷白日光灯管与裂纹镜面微芒，零粒子克制美学）\n· WebGL2 实时音频律动顶灯与裂镜边缘角度扫光 + 阻尼微视差\n· 极简标题与时钟（全部可独立开关）\n· BGM：Sum 41 — 《Walking Disaster》",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": { "order": 100, "text": "显示标题 (月食 // LUNAR ECLIPSE)", "type": "bool", "value": true },
+      "show_clock": { "order": 101, "text": "显示时钟 (Minimal Clock)", "type": "bool", "value": true },
+      "show_seconds": { "order": 102, "text": "时钟显示秒数", "type": "bool", "value": false },
+      "audio_glow": { "order": 103, "text": "灯管与裂镜音频响应", "type": "bool", "value": true },
+      "audio_sensitivity": { "max": 200, "min": 0, "order": 104, "text": "音频响应强度 (%)", "type": "slider", "value": 100 },
+      "parallax_strength": { "max": 100, "min": 0, "order": 105, "text": "鼠标微视差强度 (%)", "type": "slider", "value": 35 },
+      "bgm_enabled": { "order": 106, "text": "内置背景音乐 (Sum 41)", "type": "bool", "value": true },
+      "bgm_volume": { "max": 100, "min": 0, "order": 107, "text": "背景音乐音量 (%)", "type": "slider", "value": 45 }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": ["Anime", "Music", "Rock", "Dark"],
+  "title": "月食 | Kimi · Walking Disaster (4K60 裂镜同步)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}
