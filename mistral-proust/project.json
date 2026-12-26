@@ -1,0 +1,75 @@
+{
+  "contentrating": "Everyone",
+  "description": "《追忆似水年华 // À la recherche du temps perdu》× Mistral（法国优雅猫）— 4K 60fps 法式文学油画动态壁纸。\n\n· 原生 4K 60fps 6.67秒丝绸无缝大循环（RealESRGAN 75/25 4K 原画稳锁 + 双向光流时域平滑 RIFE 4.7）\n· 午后斑驳树影摇曳、热红茶袅袅白汽、煤油灯暖焰呼吸、轻缓眨眼与猫尾轻摆\n· WebGL2 实时音频律动煤油灯与日光微芒 + 阻尼微视差 + 极简衬线标题与法式时钟（全项可独立开关）\n· BGM：Erik Satie — 《Gymnopédie No. 1》",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": {
+        "order": 100,
+        "text": "显示标题 (追忆似水年华)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "order": 101,
+        "text": "显示时钟 (Paris Clock)",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 102,
+        "text": "时钟显示秒数",
+        "type": "bool",
+        "value": false
+      },
+      "audio_glow": {
+        "order": 103,
+        "text": "煤油灯与日光音频微芒",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "max": 200,
+        "min": 0,
+        "order": 104,
+        "text": "音频响应强度 (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "parallax_strength": {
+        "max": 100,
+        "min": 0,
+        "order": 105,
+        "text": "鼠标微视差强度 (%)",
+        "type": "slider",
+        "value": 30
+      },
+      "bgm_enabled": {
+        "order": 106,
+        "text": "内置钢琴曲 (Gymnopédie No. 1)",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%)",
+        "type": "slider",
+        "value": 50
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Music",
+    "Relaxing",
+    "Abstract"
+  ],
+  "title": "追忆似水年华 | Mistral · Gymnopédie No.1 (4K60)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}
