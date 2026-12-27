@@ -1,0 +1,75 @@
+{
+  "contentrating": "Everyone",
+  "description": "《山河化生 · 应龙 // SHAN HAI JING · GPT》— 4K 60fps 东方水墨神话动态壁纸。\n\n· 原生真 24fps 可灵 4.5 首尾帧无缝闭环 + RealESRGAN 75/25 4K 原画稳锁（眼眸墨线原图锐度锁）+ 2.5× 甜点 RIFE 4.7（原生 4K60 5秒无限循环）\n· 细密银雨斜落、应龙沉稳呼吸与须尾微拂、月白青纱广袖飘动与江河微光\n· WebGL2 实时音频律动青玉雨雾微芒与浑天仪古金辉光 + 阻尼微视差 + 极简标题与时钟（全项独立开关）",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": {
+        "order": 100,
+        "text": "显示标题 (山河化生 · 应龙)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "order": 101,
+        "text": "显示时钟",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 102,
+        "text": "时钟显示秒数",
+        "type": "bool",
+        "value": false
+      },
+      "audio_glow": {
+        "order": 103,
+        "text": "青玉雨雾与浑天仪音频微芒",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "max": 200,
+        "min": 0,
+        "order": 104,
+        "text": "音频响应强度 (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "parallax_strength": {
+        "max": 100,
+        "min": 0,
+        "order": 105,
+        "text": "鼠标微视差强度 (%)",
+        "type": "slider",
+        "value": 30
+      },
+      "bgm_enabled": {
+        "order": 106,
+        "text": "内置背景音乐",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%)",
+        "type": "slider",
+        "value": 50
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Fantasy",
+    "Dark",
+    "Relaxing"
+  ],
+  "title": "山河化生 · 应龙 | GPT · 天下水脉之祖 (4K60)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}
