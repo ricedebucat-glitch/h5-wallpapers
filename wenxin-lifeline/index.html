@@ -214,9 +214,9 @@
   let beatSeq = 0;
   let lastBgmT = -1;
   function sampleLiveECG(tCur, useSongTime) {
-    if (useSongTime && lastBgmT >= 0 && tCur < lastBgmT - 1.0) {
-      // Song looped back to 00:00 -> reset beat scheduler cleanly
-      activeBeats = []; nextBeatT = tCur - 0.1; beatSeq = 0;
+    if (lastBgmT >= 0 && (tCur < lastBgmT - 0.5 || tCur > lastBgmT + 2.5 || nextBeatT > tCur + 4.0 || nextBeatT < tCur - 4.0)) {
+      // Song looped, seeked, or toggled -> reset beat scheduler cleanly
+      activeBeats = []; nextBeatT = tCur - 0.15; beatSeq = 0;
     }
     lastBgmT = tCur;
     while (nextBeatT <= tCur + 0.2) {
@@ -309,9 +309,9 @@
           float h = 0.0014;
           float ax = 1.85;
           float xL = max(0.0, xn - h), xR = min(1.0, xn + h);
-          float yC = 0.60 - texture(uEcgTex, vec2(xn, 0.5)).r * 0.34;
-          float yL = 0.60 - texture(uEcgTex, vec2(xL, 0.5)).r * 0.34;
-          float yR = 0.60 - texture(uEcgTex, vec2(xR, 0.5)).r * 0.34;
+          float yC = 0.60 - (texture(uEcgTex, vec2(xn, 0.5)).r * 2.0 - 0.5) * 0.34;
+          float yL = 0.60 - (texture(uEcgTex, vec2(xL, 0.5)).r * 2.0 - 0.5) * 0.34;
+          float yR = 0.60 - (texture(uEcgTex, vec2(xR, 0.5)).r * 2.0 - 0.5) * 0.34;
           vec2 qP = vec2(xn * ax, m.y);
           vec2 qL = vec2(xL * ax, yL), qC = vec2(xn * ax, yC), qR = vec2(xR * ax, yR);
           vec2 e1 = qC - qL;
@@ -329,7 +329,7 @@
           float halo2 = exp(-pow(dy / 0.082, 2.0)) * trail;
 
           // Bright phosphor scanning head dot
-          float yHead = 0.60 - texture(uEcgTex, vec2(uSweep, 0.5)).r * 0.34;
+          float yHead = 0.60 - (texture(uEcgTex, vec2(uSweep, 0.5)).r * 2.0 - 0.5) * 0.34;
           vec2 dHead = vec2((xn - uSweep) * 2.2, m.y - yHead);
           float headDot = exp(-dot(dHead, dHead) / 0.00055);
 
@@ -378,7 +378,9 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, ECG_N, 1, 0, gl.RED, gl.FLOAT, ecgBuf);
+    for (let i = 0; i < ECG_N; i++) ecgU8[i] = Math.max(0, Math.min(255, Math.round((ecgBuf[i] + 0.5) * 0.5 * 255)));
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, ECG_N, 1, 0, gl.RED, gl.UNSIGNED_BYTE, ecgU8);
 
     loc = {
       uTex: gl.getUniformLocation(prog, "uTex"),
@@ -440,7 +442,8 @@
 
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, ecgTex);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ECG_N, 1, gl.RED, gl.FLOAT, ecgBuf);
+      for (let i = 0; i < ECG_N; i++) ecgU8[i] = Math.max(0, Math.min(255, Math.round((ecgBuf[i] + 0.5) * 0.5 * 255)));
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ECG_N, 1, gl.RED, gl.UNSIGNED_BYTE, ecgU8);
       gl.uniform1i(loc.uEcgTex, 1);
 
       gl.uniform2f(loc.uCanvasSize, canvas.width, canvas.height);
