@@ -1,0 +1,74 @@
+{
+  "contentrating": "Everyone",
+  "description": "《Paracetamolum · 扑热息痛》× Grok (Ani) — 4K 60fps 梦境暗海孤床无缝循环动态壁纸。\n\n· 可灵 4.5 原生真 24fps 首尾帧无缝闭环 + RealESRGAN 75/25 4K 原画稳锁 + 精确 2.5× 甜点 RIFE 4.7（原生 4K60 5s 丝滑循环）\n· 指尖淡金同心涟漪、远海碎银月光、双马尾发梢与床尾黑丝带轻拂 + 极缓轻眨眼\n· WebGL2 实时音频律动水波与月海微芒 + 阻尼微视差 + 左上留白区极简标题与时钟（全项独立开关）\n· 内置 BGM：Lost Sky, Sara Skinner — Dreams pt. II\n\n作者 B 站主页（欢迎关注看 2K60 Hi-Res 完整版）：https://space.bilibili.com/38332483",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": {
+        "order": 100,
+        "text": "显示标题 (扑热息痛 · PARACETAMOLUM)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "order": 101,
+        "text": "显示时钟",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 102,
+        "text": "时钟显示秒数",
+        "type": "bool",
+        "value": false
+      },
+      "audio_glow": {
+        "order": 103,
+        "text": "指尖涟漪与月海音频微芒",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "max": 200,
+        "min": 0,
+        "order": 104,
+        "text": "音频响应强度 (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "parallax_strength": {
+        "max": 100,
+        "min": 0,
+        "order": 105,
+        "text": "鼠标微视差强度 (%)",
+        "type": "slider",
+        "value": 28
+      },
+      "bgm_enabled": {
+        "order": 106,
+        "text": "内置背景音乐 (Dreams pt. II)",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 107,
+        "text": "背景音乐音量 (%)",
+        "type": "slider",
+        "value": 50
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Relaxing",
+    "Fantasy"
+  ],
+  "title": "扑热息痛 · PARACETAMOLUM | Grok · 梦境暗海孤床 (4K60)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}

@@ -1,6 +1,6 @@
 {
   "contentrating": "Everyone",
-  "description": "《生命线 · LIFELINE》× 文心 — 4K 60fps 极简电影感动态壁纸（WebGL2 临床级 II 导联实时心电监护仪）。\n\n「没有死亡了，代替死亡的是光。」—— 旁观者俯视的静谧惋惜，与病榻上仰望天光的脆弱渴望，在同一帧里无声互存。\n· 可灵 4.5 原生真 24fps 首尾帧无缝闭环 + RealESRGAN 75/25 4K 原画稳锁 + 精确 2.5× 甜点 RIFE 4.7（原生 4K60 5s 无限循环）\n· 严格遵循临床心电生理学（物理毫秒级波形 + Bazett QT 校正 + 呼吸性窦律不齐），随乐章演变四阶段完整病程：\n  静息心动过缓 (52–60 BPM) → 代偿性窦性心动过速 (112–132 BPM) → 失代偿传导阻滞 → 濒死低谷后自主窦性心律复苏 (30→55 BPM)\n· 极缓轻眨眼、浅呼吸与斜落晨光微尘 + 阻尼微视差 + 极简标题与时钟（全项独立开关）\n· 内置 BGM：Lazypianist — Lifeline (Piano Cover)（原曲：Zeraphym）",
+  "description": "《生命线 · LIFELINE》× 文心 — 4K 60fps 极简电影感动态壁纸（WebGL2 临床级 II 导联实时心电监护仪）。\n\n「没有死亡了，代替死亡的是光。」—— 旁观者俯视的静谧惋惜，与病榻上仰望天光的脆弱渴望，在同一帧里无声互存。\n· 可灵 4.5 原生真 24fps 首尾帧无缝闭环 + RealESRGAN 75/25 4K 原画稳锁 + 精确 2.5× 甜点 RIFE 4.7（原生 4K60 5s 无限循环）\n· 严格遵循临床心电生理学（物理毫秒级波形 + Bazett QT 校正 + 呼吸性窦律不齐），随乐章演变四阶段完整病程：\n  静息心动过缓 (52–60 BPM) → 代偿性窦性心动过速 (112–132 BPM) → 失代偿传导阻滞 → 濒死低谷后自主窦性心律复苏 (30→55 BPM)\n· 极缓轻眨眼、浅呼吸与斜落晨光微尘 + 阻尼微视差 + 极简标题与时钟（全项独立开关）\n· 内置 BGM：Lazypianist — Lifeline (Piano Cover)（原曲：Zeraphym）\n\n作者 B 站主页（欢迎关注看 2K60 Hi-Res 完整版）：https://space.bilibili.com/38332483",
   "file": "index.html",
   "general": {
     "properties": {
