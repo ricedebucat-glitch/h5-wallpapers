@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LIFELINE · 生命线 // 文心</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0e1318; font-family: "Songti SC", "STSong", "Noto Serif SC", "Georgia", serif; }
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0e1318; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bgVideo { display: none; }
+  #hud {
+    position: fixed;
+    bottom: clamp(28px, 4.2vh, 56px);
+    left: clamp(32px, 3.2vw, 64px);
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    will-change: transform;
+  }
+  .title-main {
+    font-size: clamp(22px, 2.0vw, 38px);
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    color: rgba(235, 246, 250, 0.92);
+    text-shadow: 0 2px 18px rgba(10, 18, 26, 0.92), 0 0 22px rgba(82, 224, 214, 0.28);
+    line-height: 1.2;
+  }
+  .title-sub {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Georgia", "Times New Roman", serif;
+    font-style: italic;
+    font-size: clamp(11px, 0.80vw, 15px);
+    letter-spacing: 0.14em;
+    color: rgba(196, 224, 232, 0.86);
+    text-shadow: 0 1px 10px rgba(8, 14, 20, 0.94);
+  }
+  .pulse-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #5eead4;
+    box-shadow: 0 0 8px #5eead4, 0 0 16px rgba(94, 234, 212, 0.72);
+  }
+  #clockBlock { display: flex; flex-direction: column; gap: 4px; }
+  #clockTime {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: clamp(30px, 2.7vw, 52px);
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    color: rgba(238, 248, 252, 0.92);
+    text-shadow: 0 3px 20px rgba(10, 18, 26, 0.92), 0 0 18px rgba(82, 224, 214, 0.22);
+    line-height: 1;
+  }
+  #clockDate {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: clamp(10px, 0.72vw, 13px);
+    letter-spacing: 0.20em;
+    color: rgba(198, 220, 228, 0.66);
+    text-shadow: 0 1px 8px rgba(8, 14, 20, 0.94);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="bgVideo" src="bg_5s_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
+  <canvas id="glCanvas"></canvas>
+  <div id="hud">
+    <div id="clockBlock">
+      <div id="clockTime">00:00</div>
+      <div id="clockDate">LIFELINE // 2026.12.28</div>
+    </div>
+    <div id="titleBlock">
+      <div class="title-main">生命线 · LIFELINE</div>
+      <div class="title-sub"><span class="pulse-dot"></span><span>Instead of death, there was light. · 文心</span></div>
+    </div>
+  </div>
+</div>
+<audio id="bgmAudio" src="lifeline_bgm.ogg" loop preload="auto"></audio>
+<script>
+(() => {
+  const cfg = {
+    showTitle: true, showClock: true, showSeconds: false,
+    ecgEnabled: true, ecgAudioSync: true,
+    audioGlow: true, audioSensitivity: 1.0, parallaxStrength: 0.28,
+    bgmEnabled: true, bgmVolume: 0.50
+  };
+  const video = document.getElementById("bgVideo");
+  const canvas = document.getElementById("glCanvas");
+  const bgm = document.getElementById("bgmAudio");
+  const hud = document.getElementById("hud");
+  const titleBlock = document.getElementById("titleBlock");
+  const clockBlock = document.getElementById("clockBlock");
+  const clockTime = document.getElementById("clockTime");
+  const clockDate = document.getElementById("clockDate");
+
+  function applyUI() {
+    titleBlock.classList.toggle("hidden", !cfg.showTitle);
+    clockBlock.classList.toggle("hidden", !cfg.showClock);
+  }
+  function applyAudio() {
+    bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
+    if (cfg.bgmEnabled) bgm.play().catch(() => {}); else bgm.pause();
+  }
+
+  window.wallpaperPropertyListener = {
+    applyUserProperties(p) {
+      if (p.show_title) cfg.showTitle = !!p.show_title.value;
+      if (p.show_clock) cfg.showClock = !!p.show_clock.value;
+      if (p.show_seconds) cfg.showSeconds = !!p.show_seconds.value;
+      if (p.ecg_enabled) cfg.ecgEnabled = !!p.ecg_enabled.value;
+      if (p.ecg_audio_sync) cfg.ecgAudioSync = !!p.ecg_audio_sync.value;
+      if (p.audio_glow) cfg.audioGlow = !!p.audio_glow.value;
+      if (p.audio_sensitivity) cfg.audioSensitivity = Number(p.audio_sensitivity.value) / 100.0;
+      if (p.parallax_strength) cfg.parallaxStrength = Number(p.parallax_strength.value) / 100.0;
+      if (p.bgm_enabled) cfg.bgmEnabled = !!p.bgm_enabled.value;
+      if (p.bgm_volume) cfg.bgmVolume = Number(p.bgm_volume.value) / 100.0;
+      applyUI(); applyAudio();
+    }
+  };
+
+  let rawAudio = 0, smoothAudio = 0, fastAudio = 0;
+  if (window.wallpaperRegisterAudioListener) {
+    window.wallpaperRegisterAudioListener((arr) => {
+      if (!arr || arr.length < 24) return;
+      let s = 0;
+      for (let i = 0; i < 20; i++) s += (arr[i] || 0) + (arr[64 + i] || 0);
+      rawAudio = Math.min(1.5, s / 16.0);
+    });
+  }
+
+  // Clinically rigorous physical-time Lead-II ECG engine (5.20s bedside sweep, 2048-sample high-res buffer)
+  const ECG_N = 2048;
+  const SWEEP_WIN = 5.20;
+  const ecgBuf = new Float32Array(ECG_N);
+  let sweepPos = 0.0;
+  let prevTime = performance.now() * 0.001;
+  let simClock = 0.0;
+
+  function sstep(e0, e1, x) {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  }
+  function clinicalState(t) {
+    const wBuild = sstep(55, 115, t);
+    if (t < 55) {
+      const u = t / 55;
+      return { bpm: 52 + 8*u + 1.8*Math.sin(t*0.42), pAmp: 0.14, pr: 0.165, qrs: 0.085, rAmp: 0.84, st: 0, tAmp: 0.24, ag: 0 };
+    } else if (t < 215) {
+      let bpm, st, rAmp;
+      if (t < 115) {
+        const u = sstep(55, 115, t);
+        bpm = 60 + 52*u + 2.5*Math.sin(t*0.65); st = -0.02*u; rAmp = 0.84 + 0.12*u;
+      } else {
+        const pk = Math.sin(Math.PI * (t - 115) / 100);
+        bpm = 114 + 18*pk + 3.0*Math.sin(t*0.85); st = -0.055*(0.5+0.5*pk); rAmp = 0.94 + 0.08*pk;
+      }
+      return { bpm, pAmp: 0.15, pr: 0.160 - 0.025*wBuild, qrs: 0.082, rAmp, st, tAmp: 0.25, ag: 0 };
+    } else if (t < 255) {
+      const u = (t - 215) / 40;
+      const bpm = Math.max(32, 114*Math.exp(-1.55*u) + 12*(1-u));
+      return { bpm, pAmp: 0.14*(1-0.55*sstep(0.65,1,u)), pr: 0.155+0.095*u, qrs: 0.084+0.056*Math.pow(u,1.4), rAmp: 0.92-0.30*u, st: -0.05*(1-u), tAmp: 0.23*(1-0.35*u), ag: 0.25*sstep(0.75,1,u) };
+    } else if (t < 264) {
+      const u = Math.min(1, (t - 255) / 9);
+      return { bpm: 30*Math.pow(1-u, 1.15) + 17*u, pAmp: 0.05*Math.max(0, 1-u*3), pr: 0.245, qrs: 0.145+0.065*u, rAmp: 0.58-0.28*u, st: 0, tAmp: -0.10*(1-0.4*u), ag: 0.30+0.70*sstep(0,0.45,u) };
+    } else {
+      const u = Math.min(1, (t - 264) / 10), us = sstep(0, 1, u);
+      return { bpm: 30+25*us, pAmp: 0.05+0.09*us, pr: 0.220-0.052*us, qrs: 0.135-0.049*us, rAmp: 0.38+0.46*us, st: 0, tAmp: -0.04*(1-us)+0.24*sstep(0.18,1,u), ag: 0.38*(1-sstep(0,0.45,u)) };
+    }
+  }
+  function evalBeat(b, t) {
+    const dt = t - b.t0;
+    if (dt < -0.05 || dt > 1.15) return 0;
+    let y = 0;
+    if (b.pAmp > 0.002) { const dp = (dt - 0.045) / 0.024; if (Math.abs(dp) < 4.5) y += b.pAmp * Math.exp(-0.5*dp*dp); }
+    if (b.drop) return y;
+    const tQ = 0.045 + b.pr, qw = b.qrs, ag = b.ag, ra = b.rAmp;
+    if (ag < 0.5) {
+      const dq = (dt - (tQ - qw*0.24)) / (qw*0.14), dr = (dt - tQ) / (qw*0.17), ds = (dt - (tQ + qw*0.28)) / (qw*0.17);
+      if (Math.abs(dq) < 4.5) y -= (0.10*(1-ag))*ra*Math.exp(-0.5*dq*dq);
+      if (Math.abs(dr) < 4.5) y += ra*Math.exp(-0.5*dr*dr);
+      if (Math.abs(ds) < 4.5) y -= (0.26*(1-0.5*ag))*ra*Math.exp(-0.5*ds*ds);
+    } else {
+      const su = (dt < tQ) ? qw*0.28 : qw*0.42, dr = (dt - tQ) / su;
+      if (Math.abs(dr) < 4.5) y += 0.92*ra*Math.exp(-0.5*dr*dr);
+      const ds = (dt - (tQ + qw*0.48)) / (qw*0.24);
+      if (Math.abs(ds) < 4.5) y -= 0.18*ra*Math.exp(-0.5*ds*ds);
+    }
+    const rrC = Math.min(1.35, Math.max(0.42, b.rr)), qt = 0.40 * Math.sqrt(rrC);
+    const tPk = tQ + qt*0.72 + (qw - 0.085)*0.45;
+    if (Math.abs(b.st) > 0.002) {
+      const tSt = tQ + qw*0.85, dst = (dt - tSt) / Math.max(0.035, (tPk - tSt)*0.55);
+      if (Math.abs(dst) < 4) y += b.st * Math.exp(-0.5*dst*dst);
+    }
+    if (Math.abs(b.tAmp) > 0.002) {
+      const stw = (dt < tPk) ? (0.055*(qt/0.38)+0.04*ag) : (0.038*(qt/0.38)+0.03*ag);
+      const dtt = (dt - tPk) / stw;
+      if (Math.abs(dtt) < 4.5) y += b.tAmp * Math.exp(-0.5*dtt*dtt);
+    }
+    return y;
+  }
+  // Live beat scheduler queue
+  let activeBeats = [];
+  let nextBeatT = -5.2;
+  let beatSeq = 0;
+  let lastBgmT = -1;
+  function sampleLiveECG(tCur, useSongTime) {
+    if (useSongTime && lastBgmT >= 0 && tCur < lastBgmT - 1.0) {
+      // Song looped back to 00:00 -> reset beat scheduler cleanly
+      activeBeats = []; nextBeatT = tCur - 0.1; beatSeq = 0;
+    }
+    lastBgmT = tCur;
+    while (nextBeatT <= tCur + 0.2) {
+      const st = useSongTime ? clinicalState(Math.max(0, nextBeatT)) : {
+        bpm: 56 + Math.min(72, smoothAudio * 64), pAmp: 0.14, pr: 0.155, qrs: 0.084, rAmp: 0.86 + Math.min(0.14, fastAudio*0.12), st: 0, tAmp: 0.24, ag: 0
+      };
+      let rr = 60.0 / Math.max(8, st.bpm);
+      rr *= (st.ag > 0.3) ? (1 + 0.18*Math.sin(beatSeq*2.37)) : (1 + 0.025*Math.sin(2*Math.PI*0.22*nextBeatT));
+      if (useSongTime && nextBeatT >= 262.0 && nextBeatT < 264.2 && rr < 3.2) rr = 3.25;
+      const drop = useSongTime && ((nextBeatT >= 235 && nextBeatT <= 237.5) || (nextBeatT >= 247 && nextBeatT <= 250))
+                   && !activeBeats.some(x => x.drop && Math.abs(x.t0 - nextBeatT) < 6);
+      activeBeats.push({ t0: nextBeatT, rr, pAmp: st.pAmp, pr: st.pr, qrs: st.qrs, rAmp: st.rAmp, st: st.st, tAmp: st.tAmp, ag: st.ag, drop });
+      nextBeatT += rr; beatSeq++;
+    }
+    while (activeBeats.length > 0 && activeBeats[0].t0 < tCur - 1.5) activeBeats.shift();
+    let v = 0;
+    for (let k = 0; k < activeBeats.length; k++) v += evalBeat(activeBeats[k], tCur);
+    return v + 0.008*Math.sin(2*Math.PI*0.18*tCur) + 0.003*Math.sin(2*Math.PI*0.47*tCur);
+  }
+  for (let i = 0; i < ECG_N; i++) ecgBuf[i] = sampleLiveECG(-SWEEP_WIN + (i / ECG_N) * SWEEP_WIN, true);
+
+  let tmx = 0, tmy = 0, cmx = 0, cmy = 0;
+  window.addEventListener("mousemove", (e) => { tmx = (e.clientX / window.innerWidth - 0.5) * 2; tmy = (e.clientY / window.innerHeight - 0.5) * 2; }, { passive: true });
+  window.addEventListener("mouseleave", () => { tmx = 0; tmy = 0; }, { passive: true });
+  window.addEventListener("click", () => applyAudio(), { passive: true });
+
+  const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  let lastSec = -1;
+  function tickClock() {
+    if (!cfg.showClock) return;
+    const now = new Date();
+    const s = now.getSeconds();
+    if (s === lastSec) return;
+    lastSec = s;
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    clockTime.textContent = cfg.showSeconds ? `${h}:${m}:${String(s).padStart(2, "0")}` : `${h}:${m}`;
+    clockDate.textContent = `LIFELINE // ${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,"0")}.${String(now.getDate()).padStart(2,"0")} · ${DAYS[now.getDay()]}`;
+  }
+
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+  const VS = `#version 300 es
+  in vec2 aPos; out vec2 vUv;
+  void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv; out vec4 fragColor;
+  uniform sampler2D uTex;
+  uniform sampler2D uEcgTex;
+  uniform vec2 uCanvasSize, uVideoSize, uParallax;
+  uniform float uAudio, uSweep, uEcgOn;
+  uniform mat3 uInvH;
+
+  float ell(vec2 p, vec2 c, vec2 r, float a) {
+    vec2 d = p - c; float ca = cos(a), sa = sin(a);
+    vec2 q = vec2(d.x*ca - d.y*sa, d.x*sa + d.y*ca) / r;
+    return exp(-dot(q, q) * 2.5);
+  }
+
+  void main() {
+    float ca = uCanvasSize.x / max(1.0, uCanvasSize.y);
+    float va = uVideoSize.x / max(1.0, uVideoSize.y);
+    vec2 sc = (ca > va) ? vec2(1.0, va / ca) : vec2(ca / va, 1.0);
+    vec2 uv = (vUv - 0.5) * sc * 0.986 + 0.5 + uParallax * 0.006;
+    vec2 p = vec2(uv.x, 1.0 - uv.y);
+    vec3 col = texture(uTex, clamp(p, 0.0005, 0.9995)).rgb;
+
+    // 1. Live perspective-exact P-QRS-T ECG rendered strictly inside monitor glass
+    if (uEcgOn > 0.5) {
+      vec3 hpos = uInvH * vec3(p, 1.0);
+      vec2 m = hpos.xy / max(0.0001, hpos.z);
+      if (m.x > 0.025 && m.x < 0.975 && m.y > 0.04 && m.y < 0.94) {
+        float borderFade = smoothstep(0.025, 0.055, m.x) * smoothstep(0.975, 0.945, m.x)
+                         * smoothstep(0.04, 0.08, m.y) * smoothstep(0.94, 0.89, m.y);
+        float xn = (m.x - 0.06) / 0.88;
+        vec3 ecgCol = vec3(0.0);
+
+        // Faint monitor grid (3% opacity)
+        float gx = smoothstep(0.96, 1.0, abs(cos(m.x * 3.14159 * 14.0)));
+        float gy = smoothstep(0.96, 1.0, abs(cos(m.y * 3.14159 * 8.0)));
+        ecgCol += vec3(0.010, 0.026, 0.024) * max(gx, gy);
+
+        if (xn >= 0.0 && xn <= 1.0) {
+          float distBehind = fract(uSweep - xn);
+          float eraseMask = smoothstep(0.955, 0.920, distBehind);
+          float trail = (0.36 + 0.64 * exp(-distBehind * 1.45)) * eraseMask;
+
+          // Sub-pixel 2D Euclidean line-segment SDF in aspect-corrected monitor space (razor-sharp steep R-spikes!)
+          float h = 0.0014;
+          float ax = 1.85;
+          float xL = max(0.0, xn - h), xR = min(1.0, xn + h);
+          float yC = 0.60 - texture(uEcgTex, vec2(xn, 0.5)).r * 0.34;
+          float yL = 0.60 - texture(uEcgTex, vec2(xL, 0.5)).r * 0.34;
+          float yR = 0.60 - texture(uEcgTex, vec2(xR, 0.5)).r * 0.34;
+          vec2 qP = vec2(xn * ax, m.y);
+          vec2 qL = vec2(xL * ax, yL), qC = vec2(xn * ax, yC), qR = vec2(xR * ax, yR);
+          vec2 e1 = qC - qL, e2 = qR - qC;
+          float t1 = clamp(dot(qP - qL, e1) / max(1e-7, dot(e1, e1)), 0.0, 1.0);
+          float t2 = clamp(dot(qP - qC, e2) / max(1e-7, dot(e2, e2)), 0.0, 1.0);
+          float dy = min(length(qP - (qL + e1 * t1)), length(qP - (qC + e2 * t2)));
+
+          float core = exp(-pow(dy / 0.0068, 2.0)) * trail;
+          float halo1 = exp(-pow(dy / 0.026, 2.0)) * trail;
+          float halo2 = exp(-pow(dy / 0.082, 2.0)) * trail;
+
+          // Bright phosphor scanning head dot
+          float yHead = 0.60 - texture(uEcgTex, vec2(uSweep, 0.5)).r * 0.34;
+          vec2 dHead = vec2((xn - uSweep) * 2.2, m.y - yHead);
+          float headDot = exp(-dot(dHead, dHead) / 0.00055);
+
+          float boost = 1.0 + uAudio * 0.32;
+          ecgCol += (vec3(0.56, 1.00, 0.90) * (core + headDot * 1.35)
+                   + vec3(0.18, 0.78, 0.66) * halo1 * 0.58
+                   + vec3(0.08, 0.30, 0.26) * halo2 * 0.30) * boost;
+        }
+        ecgCol *= borderFade;
+        // Preserve original dark glass reflection physically ON TOP of OLED glow (Screen blend + luma damping)
+        float glassLuma = dot(col, vec3(0.299, 0.587, 0.114));
+        float reflAtten = clamp(1.0 - 0.48 * clamp(glassLuma - 0.12, 0.0, 0.5), 0.62, 1.0);
+        col = 1.0 - (1.0 - col) * (1.0 - clamp(ecgCol * 0.94 * reflAtten, 0.0, 0.98));
+      }
+    }
+
+    // 2. Subtle audio-reactive morning sunbeam breath
+    if (uAudio > 0.001) {
+      float sunbeam = ell(p, vec2(0.765, 0.560), vec2(0.18, 0.22), -0.45);
+      col += vec3(0.88, 0.94, 1.00) * sunbeam * 0.065 * uAudio * (1.0 - 0.65 * col);
+    }
+    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }`;
+
+  let prog, tex, ecgTex, loc = {};
+  const ecgU8 = new Uint8Array(ECG_N * 4);
+  if (gl) {
+    const comp = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    ecgTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ecgTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, ECG_N, 1, 0, gl.RED, gl.FLOAT, ecgBuf);
+
+    loc = {
+      uTex: gl.getUniformLocation(prog, "uTex"),
+      uEcgTex: gl.getUniformLocation(prog, "uEcgTex"),
+      uCanvasSize: gl.getUniformLocation(prog, "uCanvasSize"),
+      uVideoSize: gl.getUniformLocation(prog, "uVideoSize"),
+      uParallax: gl.getUniformLocation(prog, "uParallax"),
+      uAudio: gl.getUniformLocation(prog, "uAudio"),
+      uSweep: gl.getUniformLocation(prog, "uSweep"),
+      uEcgOn: gl.getUniformLocation(prog, "uEcgOn"),
+      uInvH: gl.getUniformLocation(prog, "uInvH"),
+    };
+    gl.uniformMatrix3fv(loc.uInvH, false, new Float32Array([2.26173638, 3.56210329, -0.89024861, -1.28400662, 3.08113497, -0.76392889, -0.06755977, -1.45785094, 1.00000000]));
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener("resize", resize);
+  resize(); applyUI(); applyAudio(); video.play().catch(() => {});
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const now = performance.now() * 0.001;
+    const dt = Math.min(0.05, Math.max(0.001, now - prevTime));
+    prevTime = now;
+
+    cmx += (tmx - cmx) * 0.055; cmy += (tmy - cmy) * 0.055;
+    const px = cmx * cfg.parallaxStrength, py = cmy * cfg.parallaxStrength;
+    hud.style.transform = `translate3d(${(-px*5).toFixed(2)}px, ${(-py*3.5).toFixed(2)}px, 0)`;
+
+    const ta = cfg.audioGlow ? rawAudio * cfg.audioSensitivity : 0;
+    smoothAudio += (ta - smoothAudio) * (ta > smoothAudio ? 0.18 : 0.07);
+    fastAudio += (rawAudio * cfg.audioSensitivity - fastAudio) * 0.25;
+
+    // Advance live clinical Lead-II ECG sweep (5.20s across monitor glass)
+    const useSong = cfg.ecgAudioSync && cfg.bgmEnabled && !bgm.paused && Number.isFinite(bgm.currentTime);
+    const tBase = useSong ? bgm.currentTime : (simClock += dt);
+    const prevIdx = Math.floor(sweepPos * ECG_N) % ECG_N;
+    sweepPos = (sweepPos + dt / SWEEP_WIN) % 1.0;
+    const curIdx = Math.floor(sweepPos * ECG_N) % ECG_N;
+    let steps = (curIdx - prevIdx + ECG_N) % ECG_N;
+    if (steps > 0) {
+      for (let s = 1; s <= steps; s++) {
+        const ts = tBase - dt + (dt * s) / steps;
+        ecgBuf[(prevIdx + s) % ECG_N] = sampleLiveECG(ts, useSong);
+      }
+    }
+
+    tickClock();
+    if (gl && video.readyState >= 2) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.uniform1i(loc.uTex, 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, ecgTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ECG_N, 1, gl.RED, gl.FLOAT, ecgBuf);
+      gl.uniform1i(loc.uEcgTex, 1);
+
+      gl.uniform2f(loc.uCanvasSize, canvas.width, canvas.height);
+      gl.uniform2f(loc.uVideoSize, video.videoWidth || 3840, video.videoHeight || 2160);
+      gl.uniform2f(loc.uParallax, px, py);
+      gl.uniform1f(loc.uAudio, smoothAudio);
+      gl.uniform1f(loc.uSweep, sweepPos);
+      gl.uniform1f(loc.uEcgOn, cfg.ecgEnabled ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
