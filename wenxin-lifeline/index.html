@@ -356,7 +356,7 @@
   }`;
 
   let prog, tex, ecgTex, loc = {};
-  const ecgU8 = new Uint8Array(ECG_N * 4);
+  const ecgU8 = new Uint8Array(ECG_N);
   if (gl) {
     const comp = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
     prog = gl.createProgram();
