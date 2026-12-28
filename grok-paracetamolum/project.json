@@ -57,6 +57,30 @@
         "text": "背景音乐音量 (%)",
         "type": "slider",
         "value": 50
+      },
+      "hud_position": {
+        "order": 102,
+        "text": "标题与时钟位置 (避让桌面图标)",
+        "type": "combo",
+        "value": "tl",
+        "options": [
+          {
+            "label": "左上 (Top-Left)",
+            "value": "tl"
+          },
+          {
+            "label": "左下 (Bottom-Left)",
+            "value": "bl"
+          },
+          {
+            "label": "右上 (Top-Right)",
+            "value": "tr"
+          },
+          {
+            "label": "右下 (Bottom-Right)",
+            "value": "br"
+          }
+        ]
       }
     },
     "supportsaudioprocessing": true

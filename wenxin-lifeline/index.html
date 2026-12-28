@@ -12,8 +12,6 @@
   #bgVideo { display: none; }
   #hud {
     position: fixed;
-    bottom: clamp(28px, 4.2vh, 56px);
-    left: clamp(32px, 3.2vw, 64px);
     z-index: 10;
     pointer-events: none;
     display: flex;
@@ -21,6 +19,11 @@
     gap: 12px;
     will-change: transform;
   }
+  #hud.pos-tl { top: clamp(32px, 4.5vh, 64px); left: clamp(32px, 3.2vw, 64px); align-items: flex-start; text-align: left; }
+  #hud.pos-bl { bottom: clamp(28px, 4.2vh, 56px); left: clamp(32px, 3.2vw, 64px); align-items: flex-start; text-align: left; }
+  #hud.pos-tr { top: clamp(32px, 4.5vh, 64px); right: clamp(32px, 3.2vw, 64px); align-items: flex-end; text-align: right; }
+  #hud.pos-br { bottom: clamp(28px, 4.2vh, 56px); right: clamp(32px, 3.2vw, 64px); align-items: flex-end; text-align: right; }
+  #hud.pos-tr .title-sub, #hud.pos-br .title-sub { justify-content: flex-end; }
   .title-main {
     font-size: clamp(22px, 2.0vw, 38px);
     font-weight: 500;
@@ -69,7 +72,7 @@
 <div id="stage">
   <video id="bgVideo" src="bg_5s_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
   <canvas id="glCanvas"></canvas>
-  <div id="hud">
+  <div id="hud" class="pos-bl">
     <div id="clockBlock">
       <div id="clockTime">00:00</div>
       <div id="clockDate">LIFELINE // 2026.12.28</div>
@@ -84,7 +87,7 @@
 <script>
 (() => {
   const cfg = {
-    showTitle: true, showClock: true, showSeconds: false,
+    showTitle: true, showClock: true, showSeconds: false, hudPosition: "bl",
     ecgEnabled: true, ecgAudioSync: true,
     audioGlow: false, audioSensitivity: 1.0, parallaxStrength: 0.28,
     bgmEnabled: true, bgmVolume: 0.50
@@ -101,6 +104,7 @@
   function applyUI() {
     titleBlock.classList.toggle("hidden", !cfg.showTitle);
     clockBlock.classList.toggle("hidden", !cfg.showClock);
+    hud.className = "pos-" + (["tl", "bl", "tr", "br"].includes(cfg.hudPosition) ? cfg.hudPosition : "bl");
   }
   function applyAudio() {
     bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
@@ -112,6 +116,7 @@
       if (p.show_title) cfg.showTitle = !!p.show_title.value;
       if (p.show_clock) cfg.showClock = !!p.show_clock.value;
       if (p.show_seconds) cfg.showSeconds = !!p.show_seconds.value;
+      if (p.hud_position) cfg.hudPosition = String(p.hud_position.value || "bl");
       if (p.ecg_enabled) cfg.ecgEnabled = !!p.ecg_enabled.value;
       if (p.ecg_audio_sync) cfg.ecgAudioSync = !!p.ecg_audio_sync.value;
       if (p.audio_glow) cfg.audioGlow = !!p.audio_glow.value;

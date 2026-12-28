@@ -12,8 +12,6 @@
   #bgVideo { display: none; }
   #hud {
     position: fixed;
-    top: clamp(32px, 4.5vh, 64px);
-    left: clamp(36px, 3.6vw, 72px);
     z-index: 10;
     pointer-events: none;
     display: flex;
@@ -21,6 +19,10 @@
     gap: 14px;
     will-change: transform;
   }
+  #hud.pos-tl { top: clamp(32px, 4.5vh, 64px); left: clamp(36px, 3.6vw, 72px); align-items: flex-start; text-align: left; }
+  #hud.pos-bl { bottom: clamp(28px, 4.2vh, 56px); left: clamp(36px, 3.6vw, 72px); align-items: flex-start; text-align: left; }
+  #hud.pos-tr { top: clamp(32px, 4.5vh, 64px); right: clamp(36px, 3.6vw, 72px); align-items: flex-end; text-align: right; }
+  #hud.pos-br { bottom: clamp(28px, 4.2vh, 56px); right: clamp(36px, 3.6vw, 72px); align-items: flex-end; text-align: right; }
   .title-main {
     font-size: clamp(20px, 1.9vw, 36px);
     font-weight: 500;
@@ -60,7 +62,7 @@
 <div id="stage">
   <video id="bgVideo" src="bg_5s_4k60_vp9.webm" autoplay loop muted playsinline preload="auto"></video>
   <canvas id="glCanvas"></canvas>
-  <div id="hud">
+  <div id="hud" class="pos-tl">
     <div id="clockBlock">
       <div id="clockTime">00:00</div>
       <div id="clockDate">PARACETAMOLUM // 2026.12.28</div>
@@ -74,7 +76,7 @@
 <audio id="bgmAudio" src="paracetamolum_bgm.ogg" loop preload="auto"></audio>
 <script>
 (() => {
-  const cfg = { showTitle: true, showClock: true, showSeconds: false, audioGlow: true, audioSensitivity: 1.0, parallaxStrength: 0.28, bgmEnabled: true, bgmVolume: 0.50 };
+  const cfg = { showTitle: true, showClock: true, showSeconds: false, hudPosition: "tl", audioGlow: true, audioSensitivity: 1.0, parallaxStrength: 0.28, bgmEnabled: true, bgmVolume: 0.50 };
   const video = document.getElementById("bgVideo");
   const canvas = document.getElementById("glCanvas");
   const bgm = document.getElementById("bgmAudio");
@@ -87,6 +89,7 @@
   function applyUI() {
     titleBlock.classList.toggle("hidden", !cfg.showTitle);
     clockBlock.classList.toggle("hidden", !cfg.showClock);
+    hud.className = "pos-" + (["tl", "bl", "tr", "br"].includes(cfg.hudPosition) ? cfg.hudPosition : "tl");
   }
   function applyAudio() {
     bgm.volume = Math.max(0, Math.min(1, cfg.bgmVolume));
@@ -97,6 +100,7 @@
       if (p.show_title) cfg.showTitle = !!p.show_title.value;
       if (p.show_clock) cfg.showClock = !!p.show_clock.value;
       if (p.show_seconds) cfg.showSeconds = !!p.show_seconds.value;
+      if (p.hud_position) cfg.hudPosition = String(p.hud_position.value || "tl");
       if (p.audio_glow) cfg.audioGlow = !!p.audio_glow.value;
       if (p.audio_sensitivity) cfg.audioSensitivity = Number(p.audio_sensitivity.value) / 100.0;
       if (p.parallax_strength) cfg.parallaxStrength = Number(p.parallax_strength.value) / 100.0;
