@@ -38,7 +38,7 @@
         "order": 105,
         "text": "晨光音频微芒",
         "type": "bool",
-        "value": true
+        "value": false
       },
       "audio_sensitivity": {
         "max": 200,
