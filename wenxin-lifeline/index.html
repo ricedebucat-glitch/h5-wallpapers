@@ -305,7 +305,7 @@
           float eraseMask = smoothstep(0.955, 0.920, distBehind);
           float trail = (0.36 + 0.64 * exp(-distBehind * 1.45)) * eraseMask;
 
-          // Sub-pixel 2D Euclidean line-segment SDF in aspect-corrected monitor space (razor-sharp steep R-spikes!)
+          // Sub-pixel 2D Euclidean line-segment SDF (strictly never connect across scanning-head discontinuity!)
           float h = 0.0014;
           float ax = 1.85;
           float xL = max(0.0, xn - h), xR = min(1.0, xn + h);
@@ -314,10 +314,15 @@
           float yR = 0.60 - texture(uEcgTex, vec2(xR, 0.5)).r * 0.34;
           vec2 qP = vec2(xn * ax, m.y);
           vec2 qL = vec2(xL * ax, yL), qC = vec2(xn * ax, yC), qR = vec2(xR * ax, yR);
-          vec2 e1 = qC - qL, e2 = qR - qC;
+          vec2 e1 = qC - qL;
           float t1 = clamp(dot(qP - qL, e1) / max(1e-7, dot(e1, e1)), 0.0, 1.0);
-          float t2 = clamp(dot(qP - qC, e2) / max(1e-7, dot(e2, e2)), 0.0, 1.0);
-          float dy = min(length(qP - (qL + e1 * t1)), length(qP - (qC + e2 * t2)));
+          float d1 = length(qP - (qL + e1 * t1));
+          float dy = d1;
+          if (distBehind > h * 1.5) {
+            vec2 e2 = qR - qC;
+            float t2 = clamp(dot(qP - qC, e2) / max(1e-7, dot(e2, e2)), 0.0, 1.0);
+            dy = min(d1, length(qP - (qC + e2 * t2)));
+          }
 
           float core = exp(-pow(dy / 0.0068, 2.0)) * trail;
           float halo1 = exp(-pow(dy / 0.026, 2.0)) * trail;
