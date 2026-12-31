@@ -1,0 +1,98 @@
+{
+  "contentrating": "Everyone",
+  "description": "《初夏》× MiMo（午后书窗）— 4K 60fps 浅彩赛璐珞实景无缝循环动态壁纸。\n\n· Pure Krea 2（V3 Vellum 浅彩赛璐珞入实景 4-LoRA 栈）原生底图 + 可灵 4.5 Preview 原生 24fps 6秒首尾闭环\n· RealESRGAN 75/25 4K 原画超分 + 纯 float32 2.5× 甜点光流 RIFE 4.7（原生 4K60 12.00s 丝滑无限循环）\n· WebGL2 午后暖阳实时音频微芒 + 阻尼鼠标微视差 + 四角可选极简标题与时钟（全项独立开关）\n· 内置 BGM：ヨルシカ（Yorushika）— 《花に亡霊》\n\n作者 B 站主页（欢迎关注看 2K60 Hi-Res 完整版）：https://space.bilibili.com/38332483",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "show_title": {
+        "order": 100,
+        "text": "显示标题 (初夏)",
+        "type": "bool",
+        "value": true
+      },
+      "show_clock": {
+        "order": 101,
+        "text": "显示时钟",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 102,
+        "text": "时钟显示秒数",
+        "type": "bool",
+        "value": false
+      },
+      "hud_position": {
+        "options": [
+          {
+            "label": "左上角（推荐）",
+            "value": "tl"
+          },
+          {
+            "label": "左下角",
+            "value": "bl"
+          },
+          {
+            "label": "右上角",
+            "value": "tr"
+          },
+          {
+            "label": "右下角",
+            "value": "br"
+          }
+        ],
+        "order": 103,
+        "text": "标题与时钟位置",
+        "type": "combo",
+        "value": "tl"
+      },
+      "audio_glow": {
+        "order": 104,
+        "text": "午后暖阳音频微芒",
+        "type": "bool",
+        "value": true
+      },
+      "audio_sensitivity": {
+        "max": 200,
+        "min": 0,
+        "order": 105,
+        "text": "音频响应强度 (%)",
+        "type": "slider",
+        "value": 100
+      },
+      "parallax_strength": {
+        "max": 100,
+        "min": 0,
+        "order": 106,
+        "text": "鼠标微视差强度 (%)",
+        "type": "slider",
+        "value": 30
+      },
+      "bgm_enabled": {
+        "order": 107,
+        "text": "内置背景音乐 (花に亡霊)",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "max": 100,
+        "min": 0,
+        "order": 108,
+        "text": "背景音乐音量 (%)",
+        "type": "slider",
+        "value": 50
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Relaxing",
+    "Nature"
+  ],
+  "title": "初夏 | MiMo (4K60)",
+  "type": "web",
+  "version": 1,
+  "visibility": "public"
+}
