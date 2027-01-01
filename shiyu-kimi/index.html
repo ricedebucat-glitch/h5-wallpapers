@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>失语 · Kimi (4K60)</title>
+<style>
+  :root {
+    --ink: rgba(232, 238, 248, 0.92);
+    --ink-soft: rgba(196, 208, 226, 0.68);
+    --ink-faint: rgba(180, 194, 214, 0.42);
+    --line: rgba(210, 222, 240, 0.28);
+    --hud-opacity: 0.92;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0c1016;
+    font-family: "Noto Serif SC", "Songti SC", "STSong", "Microsoft YaHei UI", serif;
+  }
+  #stage {
+    position: fixed; inset: -1.8%;
+    width: 103.6%; height: 103.6%;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+  }
+  video#bg {
+    width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none; display: block;
+  }
+  /* Subtle cold vignette to anchor HUD legibility without darkening the center artwork */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, rgba(10,14,20,0) 56%, rgba(8,12,18,0.34) 100%);
+  }
+
+  /* Minimalist Editorial HUD */
+  #hud {
+    position: fixed;
+    z-index: 10;
+    pointer-events: none;
+    opacity: var(--hud-opacity);
+    transition: opacity 0.35s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 420px;
+    text-shadow: 0 2px 14px rgba(6, 10, 16, 0.72), 0 1px 3px rgba(6, 10, 16, 0.85);
+  }
+  #hud.pos-tl { top: 44px; left: 52px; align-items: flex-start; text-align: left; }
+  #hud.pos-bl { bottom: 48px; left: 52px; align-items: flex-start; text-align: left; }
+  #hud.pos-tr { top: 44px; right: 56px; align-items: flex-end; text-align: right; }
+  #hud.pos-br { bottom: 48px; right: 56px; align-items: flex-end; text-align: right; }
+
+  #clock-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #clock-time {
+    font-family: "Segoe UI Light", "Helvetica Neue", "Inter", sans-serif;
+    font-size: clamp(36px, 3.2vw, 62px);
+    font-weight: 200;
+    letter-spacing: 0.06em;
+    line-height: 1.0;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  #clock-date {
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: clamp(11px, 0.78vw, 14px);
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  /* Hairline audio-reactive divider */
+  #hairline-wrap {
+    width: 148px;
+    height: 1px;
+    background: var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  #hairline-pulse {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 28%;
+    background: rgba(226, 236, 252, 0.85);
+    transition: width 0.08s linear, opacity 0.12s linear;
+  }
+  #hud.pos-tr #hairline-pulse,
+  #hud.pos-br #hairline-pulse {
+    left: auto; right: 0;
+  }
+
+  #title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  #eyebrow {
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    font-size: clamp(9px, 0.62vw, 11px);
+    letter-spacing: 0.30em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+  #main-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  #hud.pos-tr #main-title-row,
+  #hud.pos-br #main-title-row {
+    flex-direction: row-reverse;
+  }
+  #title-cn {
+    font-size: clamp(22px, 1.85vw, 34px);
+    font-weight: 400;
+    letter-spacing: 0.24em;
+    color: var(--ink);
+  }
+  #title-en {
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    font-size: clamp(10px, 0.72vw, 13px);
+    letter-spacing: 0.26em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  #track-sub {
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: clamp(10px, 0.65vw, 12px);
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <video id="bg" src="shiyu_k04_4k60.webm" autoplay loop muted playsinline></video>
+  </div>
+  <div id="vignette"></div>
+
+  <div id="hud" class="pos-tr">
+    <div id="clock-block">
+      <div id="clock-time">00:00</div>
+      <div id="clock-date">2027.01.02 · SAT</div>
+    </div>
+    <div id="hairline-wrap">
+      <div id="hairline-pulse"></div>
+    </div>
+    <div id="title-block">
+      <div id="eyebrow">EMOTION SERIES // 02</div>
+      <div id="main-title-row">
+        <span id="title-cn">失语</span>
+        <span id="title-en">APHASIA · KIMI</span>
+      </div>
+      <div id="track-sub">BGM · Corn Wave — Coffee</div>
+    </div>
+  </div>
+
+  <audio id="bgm" src="coffee_stereo_fix.ogg" autoplay loop></audio>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const bgVideo = document.getElementById('bg');
+    const bgm = document.getElementById('bgm');
+    const hud = document.getElementById('hud');
+    const clockBlock = document.getElementById('clock-block');
+    const titleBlock = document.getElementById('title-block');
+    const hairlineWrap = document.getElementById('hairline-wrap');
+    const hairlinePulse = document.getElementById('hairline-pulse');
+    const clockTimeEl = document.getElementById('clock-time');
+    const clockDateEl = document.getElementById('clock-date');
+
+    const state = {
+      showTitle: true,
+      showClock: true,
+      showSeconds: false,
+      hudPosition: 'top-right',
+      hudOpacity: 92,
+      parallaxEnabled: true,
+      bgmVolume: 45,
+      bgmMute: false,
+    };
+
+    const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = pad2(now.getHours());
+      const mm = pad2(now.getMinutes());
+      const ss = pad2(now.getSeconds());
+      clockTimeEl.textContent = state.showSeconds ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
+      clockDateEl.textContent = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())} · ${WEEKDAYS[now.getDay()]}`;
+    }
+    updateClock();
+    setInterval(updateClock, 500);
+
+    function applyLayout() {
+      hud.classList.remove('pos-tl', 'pos-bl', 'pos-tr', 'pos-br');
+      const map = { 'top-left': 'pos-tl', 'bottom-left': 'pos-bl', 'top-right': 'pos-tr', 'bottom-right': 'pos-br' };
+      hud.classList.add(map[state.hudPosition] || 'pos-tr');
+      clockBlock.classList.toggle('hidden', !state.showClock);
+      titleBlock.classList.toggle('hidden', !state.showTitle);
+      hairlineWrap.classList.toggle('hidden', !(state.showClock && state.showTitle));
+      hud.classList.toggle('hidden', !state.showClock && !state.showTitle);
+      document.documentElement.style.setProperty('--hud-opacity', (state.hudOpacity / 100).toFixed(2));
+    }
+    applyLayout();
+
+    // Damped mouse parallax
+    let targetX = 0, targetY = 0, curX = 0, curY = 0;
+    window.addEventListener('mousemove', (e) => {
+      if (!state.parallaxEnabled) return;
+      targetX = (e.clientX / window.innerWidth - 0.5) * -18;
+      targetY = (e.clientY / window.innerHeight - 0.5) * -12;
+    });
+    window.addEventListener('mouseleave', () => { targetX = 0; targetY = 0; });
+
+    function tick() {
+      const tx = state.parallaxEnabled ? targetX : 0;
+      const ty = state.parallaxEnabled ? targetY : 0;
+      curX += (tx - curX) * 0.06;
+      curY += (ty - curY) * 0.06;
+      stage.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0)`;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // Subtle audio-reactive hairline pulse
+    let smoothEnergy = 0;
+    if (window.wallpaperRegisterAudioListener) {
+      window.wallpaperRegisterAudioListener((audioArray) => {
+        if (!audioArray || !audioArray.length) return;
+        let sum = 0;
+        const n = Math.min(32, audioArray.length);
+        for (let i = 0; i < n; i++) sum += Math.min(1, audioArray[i]);
+        const e = sum / n;
+        smoothEnergy += (e - smoothEnergy) * 0.22;
+        const pct = Math.min(100, Math.max(18, 22 + smoothEnergy * 115));
+        hairlinePulse.style.width = pct.toFixed(1) + '%';
+        hairlinePulse.style.opacity = Math.min(0.95, 0.45 + smoothEnergy * 0.8).toFixed(2);
+      });
+    }
+
+    // Audio init
+    bgm.volume = state.bgmVolume / 100;
+    bgm.muted = state.bgmMute;
+    bgVideo.play().catch(() => {});
+    bgm.play().catch(() => {});
+    document.addEventListener('click', () => {
+      if (bgVideo.paused) bgVideo.play().catch(() => {});
+      if (bgm.paused && !bgm.muted) bgm.play().catch(() => {});
+    });
+
+    window.wallpaperPropertyListener = {
+      applyUserProperties(props) {
+        if (props.hud_position) state.hudPosition = props.hud_position.value;
+        if (props.show_clock) state.showClock = !!props.show_clock.value;
+        if (props.show_seconds) { state.showSeconds = !!props.show_seconds.value; updateClock(); }
+        if (props.show_title) state.showTitle = !!props.show_title.value;
+        if (props.hud_opacity) state.hudOpacity = Number(props.hud_opacity.value);
+        if (props.parallax_enabled) state.parallaxEnabled = !!props.parallax_enabled.value;
+        if (props.bgm_volume) {
+          state.bgmVolume = Number(props.bgm_volume.value);
+          bgm.volume = Math.max(0, Math.min(1, state.bgmVolume / 100));
+        }
+        if (props.bgm_mute) {
+          state.bgmMute = !!props.bgm_mute.value;
+          bgm.muted = state.bgmMute;
+        }
+        applyLayout();
+      }
+    };
+  </script>
+</body>
+</html>

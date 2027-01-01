@@ -1,0 +1,81 @@
+{
+  "contentrating": "Everyone",
+  "description": "《失语》· 情绪系列 02｜Kimi × 2D-in-Real 粗黑碎线天台蓝调黄昏 4K60 无缝动态壁纸（附双声道修复版 Corn Wave - Coffee BGM、四角可调时钟标题与阻尼微视差）\n作者 B 站主页（欢迎关注看 2K60 Hi-Res 完整版）：https://space.bilibili.com/38332483",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "hud_position": {
+        "order": 1,
+        "text": "标题与时钟位置 / HUD Position",
+        "type": "combo",
+        "value": "top-right",
+        "options": [
+          { "label": "左上 / Top Left", "value": "top-left" },
+          { "label": "左下 / Bottom Left", "value": "bottom-left" },
+          { "label": "右上 / Top Right (避让桌面图标)", "value": "top-right" },
+          { "label": "右下 / Bottom Right", "value": "bottom-right" }
+        ]
+      },
+      "show_clock": {
+        "order": 2,
+        "text": "显示时钟 / Show Clock",
+        "type": "bool",
+        "value": true
+      },
+      "show_seconds": {
+        "order": 3,
+        "text": "时钟显示秒数 / Show Seconds",
+        "type": "bool",
+        "value": false
+      },
+      "show_title": {
+        "order": 4,
+        "text": "显示标题 / Show Title",
+        "type": "bool",
+        "value": true
+      },
+      "hud_opacity": {
+        "order": 5,
+        "text": "HUD 透明度 / HUD Opacity",
+        "type": "slider",
+        "min": 20,
+        "max": 100,
+        "value": 92
+      },
+      "parallax_enabled": {
+        "order": 6,
+        "text": "鼠标微视差 / Mouse Parallax",
+        "type": "bool",
+        "value": true
+      },
+      "bgm_volume": {
+        "order": 7,
+        "text": "BGM 音量 / Volume",
+        "type": "slider",
+        "min": 0,
+        "max": 100,
+        "value": 45
+      },
+      "bgm_mute": {
+        "order": 8,
+        "text": "静音 / Mute BGM",
+        "type": "bool",
+        "value": false
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "4K",
+    "60FPS",
+    "Kimi",
+    "Post-Punk",
+    "2D-in-Real",
+    "Melancholy"
+  ],
+  "title": "失语 · Kimi (4K60)",
+  "type": "web",
+  "version": 1
+}
